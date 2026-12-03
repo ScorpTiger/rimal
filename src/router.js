@@ -147,7 +147,7 @@ export class RoadRouter {
     if (startMode === 'fwd') coords.push(...snappedEdge.slice(a.seg + 1));
     else coords.push(...snappedEdge.slice(0, a.seg + 1).reverse());
     const steps = [];
-    let dist = 0, prevName = null, prevBear = null, inRoundabout = false, rbExits = 0;
+    let dist = 0, prevName = null, prevBear = null, prevCls = null, inRoundabout = false, rbExits = 0;
     for (const p of edges) {
       const c = await this.cell(p.cid); const i = p.from % LOCAL;
       const pts = this.edgePoints(c, i, p.e); pts.push(await this.nodeLL(c.to[p.e]));
@@ -157,7 +157,13 @@ export class RoadRouter {
       if (rb && !inRoundabout) { inRoundabout = true; rbExits = 0; steps.push({ at: pts[0], dist, type: 'roundabout', name: '', bearing: bIn }); }
       else if (inRoundabout && rb && outDeg > 1) rbExits++;
       else if (inRoundabout && !rb) { inRoundabout = false; const st = steps[steps.length - 1]; st.exit = rbExits + 1; st.name = name; }
-      else if (prevBear != null && !rb) {
+      else if (prevBear != null && !rb && prevCls != null && isMain(prevCls) && isLink(c.cls[p.e]) && outDeg >= 1) {
+        // Leaving a highway by a slip road.
+        const turn = ((bIn - prevBear + 540) % 360) - 180;
+        steps.push({ at: pts[0], dist, type: 'exit', side: turn >= 0 ? 'right' : 'left', name, bearing: bIn });
+      } else if (prevBear != null && !rb && prevCls != null && isLink(prevCls) && c.cls[p.e] <= 1 && name !== prevName) {
+        steps.push({ at: pts[0], dist, type: 'merge', name, bearing: bIn });
+      } else if (prevBear != null && !rb) {
         let turn = ((bIn - prevBear + 540) % 360) - 180; // + right, - left
         const atJunction = outDeg > 1 || (name && name !== prevName);
         if (atJunction && Math.abs(turn) > 30) steps.push({ at: pts[0], dist, type: Math.abs(turn) > 150 ? 'uturn' : turn > 0 ? (turn > 120 ? 'sharp right' : 'right') : (turn < -120 ? 'sharp left' : 'left'), name, bearing: bIn });
@@ -165,7 +171,7 @@ export class RoadRouter {
       }
       coords.push(...pts.slice(1));
       dist += c.len[p.e] / 10;
-      prevName = name; prevBear = bearing(pts[pts.length - 2], pts[pts.length - 1]);
+      prevName = name; prevCls = c.cls[p.e]; prevBear = bearing(pts[pts.length - 2], pts[pts.length - 1]);
     }
     // Finish on the destination edge, then straight to the target if it is off the road.
     const cEnd = await this.cell(b.cid);
@@ -186,11 +192,16 @@ export class RoadRouter {
 }
 
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'];
+// Class indexes from build_routing_pack.py: 0 motorway, 1 trunk, 2 primary … 10–14 *_link.
+const isMain = (c) => c <= 2;
+const isLink = (c) => c >= 10 && c <= 14;
 export function stepText(s) {
   const onto = s.name ? ` onto ${s.name}` : '';
   switch (s.type) {
     case 'roundabout': return `At the roundabout, take the ${ORD[(s.exit || 1) - 1] || s.exit + 'th'} exit${onto}`;
     case 'uturn': return `Make a U-turn${onto}`;
+    case 'exit': return `Take the exit on the ${s.side}${onto}`;
+    case 'merge': return `Merge${onto || ' onto the highway'}`;
     case 'arrive': return 'Arrive at the destination';
     default: return `${s.type.startsWith('keep') ? s.type[0].toUpperCase() + s.type.slice(1) : 'Turn ' + s.type}${onto}`;
   }

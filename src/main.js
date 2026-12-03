@@ -17,6 +17,9 @@ import * as act from './activity.js';
 import { RoadMatcher, BiasLearner } from './matcher.js';
 import { writePMTiles } from './pmwriter.js';
 import { RoadRouter } from './router.js';
+import { BatteryMonitor, batteryPercent, bleInit, BleClient } from './ble.js';
+import { Convoy } from './mesh.js';
+import { NmeaParser } from './nmea.js';
 import { planNight, nextNights } from './stars.js';
 import { fuelStats, rangeFrom, defaultChecklist, filesFromZip } from './triptools.js';
 import { sunTimes, hhmm, weather, WX, POI_CATS, setPOIs, poiCount, nearest, search as poiSearch, poiGeoJSON, profileSVG } from './extras.js';
@@ -145,6 +148,7 @@ function buildStyle() {
     fuel: { type: 'geojson', data: empty }, saved: { type: 'geojson', data: empty }, plan: { type: 'geojson', data: empty },
     navroute: { type: 'geojson', data: empty }, navline: { type: 'geojson', data: empty }, current: { type: 'geojson', data: empty },
     pois: { type: 'geojson', data: empty }, wpts: { type: 'geojson', data: empty },
+    convoy: { type: 'geojson', data: empty }, photos: { type: 'geojson', data: empty },
   });
   const halo = S.mapMode === 'topo' && !S.night ? '#fff' : '#000';
   const txt = S.mapMode === 'topo' && !S.night ? '#1b1208' : '#fff';
@@ -163,6 +167,9 @@ function buildStyle() {
     { id: 'wpts-alert', type: 'circle', source: 'wpts', filter: ['>', ['get', 'alert'], 0], paint: { 'circle-radius': 14, 'circle-color': 'rgba(229,72,77,0.25)', 'circle-stroke-color': '#e5484d', 'circle-stroke-width': 2 } },
     { id: 'wpts', type: 'circle', source: 'wpts', paint: { 'circle-radius': 9, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } },
     { id: 'wpts-label', type: 'symbol', source: 'wpts', layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Medium'], 'text-size': 15, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-optional': true }, paint: { 'text-color': txt, 'text-halo-color': halo, 'text-halo-width': 2 } },
+    { id: 'photos', type: 'circle', source: 'photos', paint: { 'circle-radius': 8, 'circle-color': '#7c5cff', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } },
+    { id: 'convoy', type: 'circle', source: 'convoy', paint: { 'circle-radius': 11, 'circle-color': ['case', ['get', 'stale'], '#8a8a8a', '#00c2ff'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } },
+    { id: 'convoy-label', type: 'symbol', source: 'convoy', layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Medium'], 'text-size': 15, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-allow-overlap': true }, paint: { 'text-color': txt, 'text-halo-color': halo, 'text-halo-width': 2 } },
   );
   return { version: 8, glyphs: `${BASE}assets/fonts/{fontstack}/{range}.pbf`, sprite: `${BASE}assets/sprites/${S.night ? 'dark' : 'light'}`, sources, layers: lyr };
 }
@@ -226,6 +233,7 @@ function refreshOverlays() {
   src('wpts').setData(fc(S.showWaypoints ? state.waypoints.map((w) => ({ type: 'Feature', properties: { id: w.id, name: w.name, color: w.color || '#e8a33d', alert: w.alertRadius || 0 }, geometry: { type: 'Point', coordinates: [w.lon, w.lat] } })) : []));
   src('navroute').setData(fc(state.nav?.route ? [line(state.nav.route)] : []));
   src('pois').setData(S.showPois ? poiGeoJSON() : fc([]));
+  refreshConvoy(); refreshPhotos();
   refreshPlan(); refreshFuelRing(); updateNavLine();
 }
 function updateNavLine() {
@@ -341,7 +349,8 @@ function setUpdateMsg(m) { const key = (m || '').replace(/[\d.,]+/g, '#'); if (m
 /* =========================================================
    GPS, dashboard, sensors
    ========================================================= */
-const gps = new GPS(onFix, (msg) => { noteGpsError(msg); act.log('gps', `error: ${msg}`); if (state.fix && !msg.includes('denied')) return; setGpsPill(msg.includes('denied') ? 'NO PERMISSION' : msg.includes('Waiting') ? 'SEARCHING GPS' : 'NO GPS', msg.includes('Waiting') ? 'weak' : ''); if (msg.includes('denied')) toast('Location permission denied — allow it in Android Settings → Apps → Rimal → Permissions', 8000); });
+let usbLastAt = 0;
+const gps = new GPS((f) => { if (f.source !== 'usb' && Date.now() - usbLastAt < 3000) return; onFix(f); }, (msg) => { noteGpsError(msg); act.log('gps', `error: ${msg}`); if (state.fix && !msg.includes('denied')) return; setGpsPill(msg.includes('denied') ? 'NO PERMISSION' : msg.includes('Waiting') ? 'SEARCHING GPS' : 'NO GPS', msg.includes('Waiting') ? 'weak' : ''); if (msg.includes('denied')) toast('Location permission denied — allow it in Android Settings → Apps → Rimal → Permissions', 8000); });
 const attitude = new Attitude(onAttitude);
 let staleTimer, lastGroundAt = 0, lastOdo = null;
 
@@ -420,6 +429,7 @@ function onFix(f) {
   }
 
   recordFix(f);
+  convoyTick(f);
   navigate(f);
   checkAlerts(f);
   updateDash();
@@ -455,6 +465,8 @@ const FIELDS = {
   eta: { label: 'ETA', v: () => (state.nav ? $('navEta').textContent : '—') },
   temp: { label: 'Temp', v: () => { const c = state.weather?.data?.current; return c ? `${Math.round(c.temperature_2m)}°C` : '—'; } },
   wind: { label: 'Wind / gusts', v: () => { const c = state.weather?.data?.current; return c ? `${Math.round(c.wind_speed_10m)}/${Math.round(c.wind_gusts_10m)} km/h` : '—'; } },
+  battery: { label: 'Aux battery', v: () => (state.battery?.volts != null && Date.now() - state.battery.at < 120000 ? `${state.battery.volts.toFixed(2)} V` : S.batteryDevice ? 'no data' : 'set up') },
+  convoy: { label: 'Convoy', v: () => { if (!S.convoyDevice) return 'set up'; const n = [...(convoy?.members.values() || [])].filter((m) => m.lat != null && Date.now() - m.at < 600000).length; return `${n} car${n === 1 ? '' : 's'}`; } },
   coords: { label: 'Position', v: (f) => (f ? fmtCoord(f.lon, f.lat, 'dd').replace(', ', ' ') : '—') },
 };
 
@@ -725,7 +737,7 @@ function startRoute(coords, name, reverse, label) {
 }
 /* ---------- Road directions (optional pack) ---------- */
 const roadRouting = () => !!state.router && S.roadRoute !== false;
-const ARROWS = { left: '↰', right: '↱', 'sharp left': '↰', 'sharp right': '↱', 'keep left': '↖', 'keep right': '↗', uturn: '⮌', roundabout: '⟳', arrive: '⚑' };
+const ARROWS = { left: '↰', right: '↱', 'sharp left': '↰', 'sharp right': '↱', 'keep left': '↖', 'keep right': '↗', uturn: '⮌', roundabout: '⟳', arrive: '⚑', exit: '↗', merge: '⤴' };
 async function planRoad(n, me, reroute = false) {
   if (n.planning) return;
   n.planning = true; n.lastPlan = Date.now();
@@ -1514,7 +1526,13 @@ function toolsSheet() {
     <button data-a="appupd"><i>⬆</i>App update</button>
     <button data-a="backup"><i>💾</i>Backup</button>
     <button data-a="report"><i>🧪</i>Test report</button>
+    <button data-a="batt"><i>🔋</i>Battery monitor</button>
+    <button data-a="convoy"><i>📡</i>Convoy</button>
+    <button data-a="photo"><i>📷</i>Photo here</button>
+    <button data-a="readpos"><i>📣</i>Read my position</button>
+    <button data-a="about"><i>ⓘ</i>About &amp; privacy</button>
   </div>`, {
+    batt: batterySheet, convoy: convoySheet, photo: takePhoto, readpos: () => readPosition(true), about: aboutSheet,
     report: reportSheet, flag: flagIssue, act: () => activitySheet(), check: checklistSheet, stars: starsSheet, flog: fuelLogSheet,
     plan: () => startPlan('route'), measure: () => startPlan('measure'), tilt: tiltSheet, wx: weatherSheet, fuel: fuelSheet, sun: sunSheet,
     sos: sosSheet, settings: settingsSheet, svc: serviceSheet, manual: openManual, appupd: appUpdateSheet,
@@ -1568,8 +1586,236 @@ function sosSheet() {
     <div>Altitude ${fmtAlt(f.alt ?? state.ground, S.units)} · accuracy ±${fmtDist(f.acc)}</div>
     ${town ? `<div>${fmtDist(town[0], S.units)} ${cardinal(bearing(town[1], [f.lon, f.lat]))} of <b>${esc(town[1][3] || town[1][4])}</b></div>` : ''}</div>
     <div class="btns"><a class="primary btnlink" href="tel:911">📞 911</a><a class="btn btnlink" href="tel:997">Red Crescent 997</a><a class="btn btnlink" href="sms:?body=${encodeURIComponent(text)}">✉ Send location by SMS</a><button class="btn" data-a="wp">⚑ Save this spot</button></div>
+    <div class="btns"><button class="btn" data-a="read">📣 Read my position aloud (for CB / phone)</button></div>
     <p class="note">Read the coordinates to the operator. SMS works with very weak signal — try it even with one bar.</p>`, {
     wp: () => addWaypoint(f.lon, f.lat, f.alt, 'Emergency position'),
+    read: () => readPosition(true),
+  });
+}
+
+
+/* ---------- USB GPS receiver ---------- */
+const nmea = new NmeaParser((f) => { usbLastAt = Date.now(); if (state.usbGps) state.usbGps.fixes++; gps.emit(f); });
+function usbGpsText() {
+  const u = state.usbGps;
+  if (!S.usbGps) return 'Off — using the built-in GPS.';
+  if (!u) return 'Starting…';
+  if (u.error) return `Not working: ${u.error}`;
+  return `${u.name || 'USB GPS'} connected · ${u.fixes} fixes · ${Date.now() - usbLastAt < 3000 ? 'in use' : 'no position yet (needs open sky)'}`;
+}
+async function startUsbGps(quiet = false) {
+  state.usbGps = { fixes: 0 };
+  try {
+    const r = await native.usbGpsStart((line) => nmea.line(line), S.usbGpsBaud || 9600);
+    state.usbGps.name = r?.name; act.log('gps', `USB GPS started: ${r?.name || ''}`);
+    if (!quiet) toast('USB GPS connected — Rimal uses it as soon as it has a position', 5000);
+  } catch (e) {
+    state.usbGps.error = e.message || String(e); act.log('gps', `USB GPS failed: ${state.usbGps.error}`);
+    if (!quiet) toast(`USB GPS: ${state.usbGps.error}`, 7000);
+  }
+}
+
+/* ---------- Battery monitor (BM2 / BM6 Bluetooth clip-on) ---------- */
+let battMon = null, battLowSince = null, battAlarmAt = 0, battLogAt = 0;
+async function startBattery(quiet = false) {
+  if (!S.batteryDevice) return;
+  battMon ||= new BatteryMonitor({
+    client: window.__rimalBleClient,
+    onState: (st, msg) => { state.batteryState = st; act.log('device', `battery monitor ${st}${msg ? ': ' + msg : ''}`); if ($('battState')) batterySheet(); },
+    onReading: (r) => {
+      state.battery = r;
+      const low = S.batteryLow || (S.batteryType === 'lithium' ? 12.8 : 11.9);
+      if (Date.now() - battLogAt > 300000) { battLogAt = Date.now(); act.log('device', 'battery', { v: r.volts, soc: r.soc, t: r.tempC }); }
+      if (r.volts < low) {
+        battLowSince ||= Date.now();
+        if (Date.now() - battLowSince > 60000 && Date.now() - battAlarmAt > 3600e3) { battAlarmAt = Date.now(); alertBar(`🔋 Aux battery low · ${r.volts.toFixed(2)} V`); beep(2, 660); }
+      } else battLowSince = null;
+      if ($('battLive')) $('battLive').innerHTML = battLiveHtml();
+      updateDash();
+    },
+  });
+  try { await battMon.connect(S.batteryDevice.id, S.batteryDevice.name); }
+  catch (e) { if (!quiet) toast(`Battery monitor: ${e.message || e}`, 6000); }
+}
+const battLiveHtml = () => {
+  const b = state.battery;
+  if (!b) return `<p class="note">${state.batteryState === 'connected' ? 'Connected — waiting for the first reading…' : 'No reading yet.'}</p>`;
+  return `<div class="big2">${b.volts.toFixed(2)} V</div><div>about ${batteryPercent(b.volts, S.batteryType)}% charged${b.soc != null ? ` · monitor says ${b.soc}%` : ''}${b.tempC != null ? ` · ${b.tempC}°C` : ''}</div><div class="note">Updated ${new Date(b.at).toLocaleTimeString()}</div>`;
+};
+function batterySheet() {
+  const d = S.batteryDevice;
+  openSheet('Battery monitor', `
+    <p class="note">Shows the voltage of your second (auxiliary) battery from a Bluetooth clip-on monitor of the <b>BM2 / BM6</b> type, and warns you before the fridge drains it. Add the <b>Aux battery</b> field to the dashboard to see it while driving.</p>
+    <div class="sosbox" id="battLive" style="border-color:var(--line)">${battLiveHtml()}</div>
+    <p id="battState" class="note">${d ? `Monitor: <b>${esc(d.name)}</b> · ${state.batteryState || 'not connected'}` : 'No monitor paired yet.'}</p>
+    <div class="btns">${d ? '<button class="btn" data-a="re">↻ Reconnect</button><button class="btn" data-a="forget">Forget monitor</button>' : ''}<button class="primary" data-a="pair">${d ? 'Pair a different monitor' : '＋ Pair monitor'}</button></div>
+    <div class="field"><label>Battery type</label>${segHtml('batteryType', [['lead', 'Lead-acid / AGM'], ['lithium', 'Lithium (LiFePO4)']])}</div>
+    <div class="field"><label>Warn me below (volts)</label><input id="bLow" type="number" step="0.1" min="10" max="14" value="${S.batteryLow || (S.batteryType === 'lithium' ? 12.8 : 11.9)}"></div>
+    <p class="note">The charge % is an estimate from voltage and is only accurate when the battery has rested (nothing charging or running) for a while.</p>`, {
+    pair: async () => {
+      try {
+        const m = new BatteryMonitor({ client: window.__rimalBleClient });
+        const dev = await m.pick();
+        setS('batteryDevice', { id: dev.deviceId, name: dev.name });
+        if (battMon) await battMon.disconnect();
+        battMon = null; state.battery = null; act.log('device', `battery monitor paired: ${dev.name}`);
+        await startBattery(); batterySheet();
+      } catch (e) { if (!/cancel/i.test(String(e?.message || e))) toast(`Could not pair: ${e.message || e}`, 6000); }
+    },
+    re: () => startBattery(),
+    forget: async () => { if (battMon) await battMon.disconnect(); battMon = null; state.battery = null; setS('batteryDevice', null); batterySheet(); },
+    set: (id) => { const [k, v] = id.split(':'); setS(k, v); batterySheet(); },
+  });
+  $('bLow').onchange = (e) => setS('batteryLow', +e.target.value || null);
+}
+
+/* ---------- Convoy (Meshtastic LoRa radios) ---------- */
+let convoy = null, convoySentAt = 0, convoySentPos = null;
+state.convoyMsgs = [];
+function convoyClient() { return { requestDevice: async (o) => { await bleInit(); return BleClient.requestDevice(o); }, connect: async (...a) => { await bleInit(); return BleClient.connect(...a); }, disconnect: (...a) => BleClient.disconnect(...a), read: (...a) => BleClient.read(...a), write: (...a) => BleClient.write(...a), startNotifications: (...a) => BleClient.startNotifications(...a) }; }
+async function startConvoy(quiet = false) {
+  if (!S.convoyDevice) return;
+  convoy ||= new Convoy({
+    client: window.__rimalConvoyClient || convoyClient(),
+    log: (m, x) => act.log('convoy', m, x),
+    onState: (st, msg) => { state.convoyState = st; act.log('convoy', `radio ${st}${msg ? ': ' + msg : ''}`); if ($('cvState')) $('cvState').textContent = convoyStateText(); },
+    onMember: (m) => { refreshConvoy(); if ($('cvList')) $('cvList').innerHTML = convoyListHtml(); updateDash(); },
+    onText: (t) => {
+      if (t.text.startsWith(t.name + ': ')) t.text = t.text.slice(t.name.length + 2);
+      state.convoyMsgs.unshift(t); state.convoyMsgs.length = Math.min(state.convoyMsgs.length, 50);
+      act.log('convoy', `message from ${t.name}: ${t.text}`);
+      toast(`📡 ${t.name}: ${t.text}`, 8000); say(`Message from ${t.name}: ${t.text}`, true); beep(1, 990);
+      if ($('cvMsgs')) $('cvMsgs').innerHTML = convoyMsgsHtml();
+    },
+  });
+  try { await convoy.connect(S.convoyDevice.id); if (state.fix) convoyTick(state.fix, true); }
+  catch (e) { state.convoyState = 'error'; if (!quiet) toast(`Convoy radio: ${e.message || e}`, 6000); act.log('convoy', `connect failed: ${e.message || e}`); }
+}
+function convoyTick(f, force = false) {
+  if (!convoy?.deviceId || state.convoyState !== 'connected' || !f || f.acc > 100) return;
+  const every = (S.convoyEvery || 30) * 1000;
+  const moved = convoySentPos ? distance(convoySentPos, [f.lon, f.lat]) : Infinity;
+  if (!force && Date.now() - convoySentAt < every) return;
+  if (!force && moved < 15 && Date.now() - convoySentAt < 5 * every) return; // parked: send less often
+  convoySentAt = Date.now(); convoySentPos = [f.lon, f.lat];
+  convoy.sendPosition(f, S.convoyName || 'Rimal').catch((e) => act.log('convoy', `send failed: ${e.message || e}`));
+}
+function convoyMembers() { return [...(convoy?.members.values() || [])].filter((m) => m.lat != null); }
+function refreshConvoy() {
+  if (!src('convoy')) return;
+  src('convoy').setData(fc(convoyMembers().map((m) => ({ type: 'Feature', properties: { label: m.name, stale: Date.now() - m.at > 600000 }, geometry: { type: 'Point', coordinates: [m.lon, m.lat] } }))));
+}
+const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 90 ? `${Math.round(s)} s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; };
+function convoyStateText() { const d = S.convoyDevice; return d ? `Radio: ${d.name} · ${state.convoyState || 'not connected'}` : 'No radio paired yet.'; }
+function convoyListHtml() {
+  const f = state.fix, ms = convoyMembers().sort((a, b) => b.at - a.at);
+  if (!ms.length) return '<p class="note">No other cars heard yet. Positions appear when the other radios are on the same channel and in range.</p>';
+  return ms.map((m) => `<div class="row"><div class="grow"><div class="title">${esc(m.name)}${m.rimal ? '' : ' <span class="note">(Meshtastic)</span>'}</div><div class="sub">${f ? `${fmtDist(distance([f.lon, f.lat], [m.lon, m.lat]), S.units)} ${cardinal(bearing([f.lon, f.lat], [m.lon, m.lat]))} · ` : ''}${m.speed != null ? `${fmtSpeed(m.speed, S.units)} ${speedUnit(S.units)} · ` : ''}${ago(m.at)}</div></div><button class="primary sm" data-a="go" data-id="${m.num}">Go to</button></div>`).join('');
+}
+function convoyMsgsHtml() { return state.convoyMsgs.slice(0, 8).map((t) => `<div><b>${esc(t.name)}</b> ${esc(t.text)} <span class="note">${ago(t.at)}</span></div>`).join('') || '<p class="note">No messages yet.</p>'; }
+const QUICK_MSGS = ['Stuck — need help', 'Stopping', 'Wait for me', 'All OK', 'Fuel stop', 'Puncture', 'Turning back'];
+function convoySheet() {
+  const d = S.convoyDevice;
+  openSheet('Convoy', `
+    <p class="note">See the other cars in your group on the map with no phone signal. Each car needs a <b>Meshtastic LoRa radio</b> on the same channel; Rimal connects to yours over Bluetooth and shares your position every ${S.convoyEvery || 30} s. Range is a few km in open desert and each radio relays for the others.</p>
+    <p id="cvState" class="note">${convoyStateText()}</p>
+    <div class="btns">${d ? '<button class="btn" data-a="re">↻ Reconnect</button><button class="btn" data-a="forget">Forget radio</button>' : ''}<button class="primary" data-a="pair">${d ? 'Pair a different radio' : '＋ Pair radio'}</button></div>
+    <div class="field"><label>This car's name on the map</label><input id="cvName" type="text" value="${esc(S.convoyName || '')}" placeholder="e.g. Mukesh LC"></div>
+    <div class="field"><label>CB channel for this trip (read out with your position)</label><input id="cvCb" type="text" value="${esc(S.cbChannel || '')}" placeholder="e.g. 19"></div>
+    <h3>Cars</h3><div id="cvList">${convoyListHtml()}</div>
+    <h3>Quick messages</h3><div class="chips">${QUICK_MSGS.map((m, i) => `<button class="btn" data-a="qm" data-id="${i}">${esc(m)}</button>`).join('')}<button class="btn" data-a="qmc">✎ Other…</button></div>
+    <div id="cvMsgs" class="actlog">${convoyMsgsHtml()}</div>
+    <p class="note">First-time radio setup (once, in the free Meshtastic app): set the region to <b>EU_868</b> and give every car's radio the same private channel name and key. Grey cars have not been heard for 10 minutes.</p>`, {
+    pair: async () => {
+      try {
+        const dev = await new Convoy({ client: window.__rimalConvoyClient || convoyClient() }).pick();
+        if (convoy) await convoy.disconnect();
+        convoy = null; setS('convoyDevice', { id: dev.deviceId, name: dev.name }); act.log('convoy', `radio paired: ${dev.name}`);
+        await startConvoy(); convoySheet();
+      } catch (e) { if (!/cancel/i.test(String(e?.message || e))) toast(`Could not pair: ${e.message || e}`, 6000); }
+    },
+    re: async () => { if (convoy) await convoy.disconnect(); convoy = null; await startConvoy(); convoySheet(); },
+    forget: async () => { if (convoy) await convoy.disconnect(); convoy = null; setS('convoyDevice', null); refreshConvoy(); convoySheet(); },
+    go: (id) => { const m = convoy?.members.get(+id); if (m) { closeSheet(); startGoto([m.lon, m.lat], m.name); } },
+    qm: (i) => sendConvoyText(QUICK_MSGS[+i]),
+    qmc: async () => { const t = await prompt('Message to the convoy', 'Short text (sent to every car on the channel)', ''); if (t) sendConvoyText(t); },
+  });
+  $('cvName').onchange = (e) => setS('convoyName', e.target.value.trim());
+  $('cvCb').onchange = (e) => setS('cbChannel', e.target.value.trim());
+}
+async function sendConvoyText(text) {
+  if (!convoy?.deviceId || state.convoyState !== 'connected') return toast('Convoy radio not connected', 4000);
+  try { await convoy.sendText(`${S.convoyName ? S.convoyName + ': ' : ''}${text}`); state.convoyMsgs.unshift({ name: 'You', text, at: Date.now() }); if ($('cvMsgs')) $('cvMsgs').innerHTML = convoyMsgsHtml(); act.log('convoy', `message sent: ${text}`); toast('Sent to the convoy'); }
+  catch (e) { toast(`Not sent: ${e.message || e}`, 5000); }
+}
+
+/* ---------- Read my position aloud (CB radio, phone) ---------- */
+function spellNum(x, dp) { return x.toFixed(dp).replace('-', 'minus ').split('').map((c) => (c === '.' ? ' point ' : c)).join(' ').replace(/\s+/g, ' '); }
+function readPosition(force = false) {
+  const f = state.fix;
+  if (!f) { toast('No GPS position yet'); say('No GPS position yet', force); return; }
+  const lat = Math.abs(f.lat), lon = Math.abs(f.lon);
+  const town = nearest([f.lon, f.lat], 'place', 1)[0];
+  const text = `My position: ${f.lat >= 0 ? 'North' : 'South'} ${spellNum(lat, 4)}. ${f.lon >= 0 ? 'East' : 'West'} ${spellNum(lon, 4)}.${town ? ` About ${spokenDist(town[0])} ${CARD_WORDS[cardinal(bearing(town[1], [f.lon, f.lat]))] || ''} of ${town[1][3] || town[1][4]}.` : ''}${S.cbChannel ? ` On CB channel ${S.cbChannel}.` : ''}`;
+  act.log('nav', 'position read aloud');
+  toast(`${fmtCoord(f.lon, f.lat, 'dd')}${S.cbChannel ? ' · CB ' + S.cbChannel : ''}`, 8000);
+  say(text, true);
+}
+
+/* ---------- Photo journal ---------- */
+state.photos = [];
+async function loadPhotos() { state.photos = (await store.get('kv', 'photos')) || []; }
+function refreshPhotos() { src('photos')?.setData(fc(S.showPhotos === false ? [] : state.photos.map((p) => ({ type: 'Feature', properties: { id: p.id }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } })))); }
+function takePhoto() {
+  const f = state.fix, c = map.getCenter();
+  const at = f ? [f.lon, f.lat] : [c.lng, c.lat];
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.capture = 'environment';
+  inp.onchange = async () => {
+    const file = inp.files?.[0]; if (!file) return;
+    try {
+      const img = await createImageBitmap(file);
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.8));
+      const id = store.uid();
+      await store.put('kv', blob, 'photo:' + id);
+      const rec = { id, lon: at[0], lat: at[1], t: Date.now(), note: '', trip: state.rec.active ? 'current' : null, size: blob.size };
+      state.photos.push(rec); await store.put('kv', state.photos, 'photos');
+      act.log('data', 'photo added', { kb: Math.round(blob.size / 1024), lon: at[0], lat: at[1], fromGps: !!f });
+      refreshPhotos(); toast(f ? 'Photo pinned to your position' : 'Photo pinned to the map centre (no GPS yet)', 4000);
+      photoSheet(id);
+    } catch (e) { toast(`Could not add the photo: ${e.message || e}`, 6000); }
+  };
+  inp.click();
+}
+async function photoSheet(id) {
+  const p = state.photos.find((x) => x.id === id); if (!p) return;
+  const blob = await store.get('kv', 'photo:' + id);
+  const url = blob ? URL.createObjectURL(blob) : '';
+  const f = state.fix;
+  openSheet('Photo', `
+    ${url ? `<img src="${url}" style="width:100%;border-radius:12px;max-height:60vh;object-fit:contain;background:#000">` : '<p class="warnbox">Photo file missing.</p>'}
+    <p class="note">${new Date(p.t).toLocaleString()} · ${fmtCoord(p.lon, p.lat, S.coordFormat)}${f ? ` · ${fmtDist(distance([f.lon, f.lat], [p.lon, p.lat]), S.units)} from you` : ''}</p>
+    <div class="field"><label>Note</label><input id="phNote" type="text" value="${esc(p.note)}" placeholder="What is here?"></div>
+    <div class="btns"><button class="primary" data-a="go">➤ Go to</button><button class="btn" data-a="share">📤 Share</button><button class="btn danger" data-a="del">Delete</button></div>`, {
+    go: () => { closeSheet(); startGoto([p.lon, p.lat], p.note || 'Photo'); },
+    share: async () => { try { await native.shareText(`rimal-photo-${id}.txt`, `${p.note || 'Photo'} — ${fmtCoord(p.lon, p.lat, 'dd')} https://maps.google.com/?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`); } catch (e) { toast(e.message); } },
+    del: async () => { if (!(await confirmBox('Delete this photo?'))) return photoSheet(id); state.photos = state.photos.filter((x) => x.id !== id); await store.put('kv', state.photos, 'photos'); await store.del('kv', 'photo:' + id); refreshPhotos(); closeSheet(); },
+  });
+  $('phNote').onchange = async (e) => { p.note = e.target.value; await store.put('kv', state.photos, 'photos'); };
+  setTimeout(() => url && URL.revokeObjectURL(url), 600000);
+}
+
+/* ---------- About, safety note and privacy ---------- */
+function aboutSheet() {
+  openSheet('About Rimal', `
+    <div class="warnbox"><b>Use Rimal at your own risk.</b> Maps, tracks and road directions come from OpenStreetMap and satellite imagery and can be wrong or out of date. Always check the route with your own eyes, drive within your and your vehicle's limits, carry water, fuel and recovery gear, and tell someone where you are going. Don't operate the screen while driving off-road.</div>
+    <h3>Privacy</h3>
+    <p>Rimal has no account, no ads and no analytics. Your position, trips, photos, logs and settings stay <b>on this device</b>. Rimal only goes online to download map packs, imagery, weather and app updates from GitHub, Esri and Open-Meteo; those requests contain the map area or position needed for the download and nothing else. The convoy feature sends your position over your own LoRa radio to the cars on your channel. The activity log leaves the device only when you send it yourself.</p>
+    <p class="note">Map data © OpenStreetMap contributors (ODbL). Road directions from OpenStreetMap. Satellite imagery as credited on the map.</p>
+    <div class="btns"><button class="primary" data-a="ok">${S.disclaimerOk ? 'Close' : 'I understand'}</button></div>`, {
+    ok: () => { setS('disclaimerOk', true); closeSheet(); },
   });
 }
 
@@ -1979,6 +2225,8 @@ function settingsSheet() {
     <label class="toggle"><span><b>Learn and correct GPS error</b> — measured on roads, also used off-road</span><input type="checkbox" id="sLearn" ${S.gpsLearn !== false ? 'checked' : ''}></label>
     <label class="toggle"><span>Also snap to desert tracks and paths</span><input type="checkbox" id="sSnapT" ${S.snapTracks ? 'checked' : ''}></label>
     <p class="note">${gpsCorrectionText()}</p>
+    <label class="toggle"><span><b>USB GPS receiver</b> — use a plug-in GPS (e.g. VK-162) instead of the built-in one</span><input type="checkbox" id="sUsb" ${S.usbGps ? 'checked' : ''}></label>
+    <p class="note" id="usbState">${usbGpsText()}</p>
     <label class="toggle"><span>Highlight desert tracks from the map (orange dashes)</span><input type="checkbox" id="sTracks" ${S.highlightTracks ? 'checked' : ''}></label>
     <label class="toggle"><span>Heat warning (45 °C and above, from the saved forecast)</span><input type="checkbox" id="sHeat" ${S.heatWarn ? 'checked' : ''}></label>
     <label class="toggle"><span>Activity recorder (for finding bugs — stays on this unit)</span><input type="checkbox" id="sAct" ${S.activityLog !== false ? 'checked' : ''}></label>
@@ -1998,6 +2246,7 @@ function settingsSheet() {
   $('sVoice').onchange = (e) => { setS('voice', e.target.checked); if (e.target.checked) say('Voice guidance on', true); };
   $('sSnap').onchange = (e) => setS('roadSnap', e.target.checked);
   $('sLearn').onchange = (e) => setS('gpsLearn', e.target.checked);
+  $('sUsb').onchange = async (e) => { setS('usbGps', e.target.checked); if (e.target.checked) await startUsbGps(); else { await native.usbGpsStop(); state.usbGps = null; } if ($('usbState')) $('usbState').textContent = usbGpsText(); };
   $('sSnapT').onchange = (e) => { setS('snapTracks', e.target.checked); matcher.reset(); };
   $('sTracks').onchange = (e) => setS('highlightTracks', e.target.checked, true);
   $('sHeat').onchange = (e) => setS('heatWarn', e.target.checked);
@@ -2081,7 +2330,7 @@ async function boot() {
   // Keep the map credits folded into the (i) button so they don't cover the map on phones.
   map.once('load', () => document.querySelectorAll('.maplibregl-compact-show').forEach((el) => el.classList.remove('maplibregl-compact-show')));
   updateNoMapHint();
-  window.__rimal = { matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, checkAppUpdate, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks };
+  window.__rimal = { matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, checkAppUpdate, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
 
   // Log map errors as readable text (default handler prints "[object Object]" in Android logs).
   let mapErrs = 0;
@@ -2092,8 +2341,10 @@ async function boot() {
   map.on('moveend', () => { const c = map.getCenter(); S.lastView = { center: [c.lng, c.lat], zoom: map.getZoom() }; store.saveSetting('lastView', S.lastView); });
   map.on('click', (e) => {
     if (state.plan) { state.plan.points.push([e.lngLat.lng, e.lngLat.lat]); refreshPlan(); renderPlanBar(); return; }
-    const f = map.queryRenderedFeatures(e.point, { layers: ['wpts', 'rimal-pois'].filter((l) => map.getLayer(l)) })[0];
+    const f = map.queryRenderedFeatures(e.point, { layers: ['convoy', 'photos', 'wpts', 'rimal-pois'].filter((l) => map.getLayer(l)) })[0];
     if (!f) { if (document.querySelector('.maplibregl-popup')) return; clearTimeout(chromeT); chromeT = setTimeout(() => toggleChrome(), 280); return; }
+    if (f.layer.id === 'photos') return photoSheet(f.properties.id);
+    if (f.layer.id === 'convoy') return convoySheet();
     if (f.layer.id === 'wpts') { const w = state.waypoints.find((x) => x.id === f.properties.id); if (w) showPointPopup({ lng: w.lon, lat: w.lat }, w.name, w); }
     else showPointPopup({ lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }, f.properties.name);
   });
@@ -2153,6 +2404,9 @@ async function boot() {
   attitude.start();
   $('tilt').hidden = true; // shown once the sensor reports
   await restoreLive();
+  await loadPhotos(); refreshPhotos(); map.once('idle', refreshPhotos);
+  setTimeout(() => { if (S.usbGps) startUsbGps(true); if (S.batteryDevice) startBattery(true); if (S.convoyDevice) startConvoy(true); }, 4000);
+  if (!S.disclaimerOk && !window.__rimalSkipAbout) setTimeout(aboutSheet, 1500);
   updateDash();
   setInterval(() => { updateDash(); store.saveSetting('odometer', S.odometer); }, 5000);
   native.keepAwake();

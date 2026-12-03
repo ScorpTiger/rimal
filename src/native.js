@@ -48,6 +48,15 @@ export const native = {
     return null;
   },
 
+  /** USB GPS receiver (Android): status, start (calls onLine for each NMEA sentence), stop. */
+  async usbGpsStatus() { if (!isNative || Capacitor.getPlatform() !== 'android') return { found: false, unsupported: true }; try { return await RimalNative.usbGpsStatus(); } catch (e) { return { found: false, error: e.message }; } },
+  async usbGpsStart(onLine, baud = 9600) {
+    if (!isNative || Capacitor.getPlatform() !== 'android') throw new Error('USB GPS works in the Android app only');
+    this._usbL?.remove?.(); this._usbL = await RimalNative.addListener('usbGpsLine', (e) => onLine(e.line));
+    return RimalNative.usbGpsStart({ baud });
+  },
+  async usbGpsStop() { try { this._usbL?.remove?.(); this._usbL = null; if (isNative) await RimalNative.usbGpsStop(); } catch { /* ignore */ } },
+
   /** Installed app version and signing certificate (Android). */
   async appInfo() {
     if (!isNative || Capacitor.getPlatform() !== 'android') return null;

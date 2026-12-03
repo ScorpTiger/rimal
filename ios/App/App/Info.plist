@@ -24,6 +24,12 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Rimal connects to your battery monitor and convoy radio over Bluetooth.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take photos to pin on the map in your trip journal.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose photos to pin on the map in your trip journal.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Rimal shows your position on the offline map, records your trips and guides you back along your tracks.</string>
 	<key>NSMotionUsageDescription</key>

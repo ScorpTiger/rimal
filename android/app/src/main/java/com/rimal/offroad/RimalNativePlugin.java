@@ -1,6 +1,16 @@
 package com.rimal.offroad;
 
+import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.hardware.usb.UsbConstants;
+import android.hardware.usb.UsbDevice;
+import android.hardware.usb.UsbDeviceConnection;
+import android.hardware.usb.UsbEndpoint;
+import android.hardware.usb.UsbInterface;
+import android.hardware.usb.UsbManager;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -117,4 +127,107 @@ public class RimalNativePlugin extends Plugin {
     protected void handleOnDestroy() {
         if (tts != null) tts.shutdown();
     }
+
+    /* ---------- USB GPS receiver (CDC-ACM, e.g. u-blox "VK-162" G-Mouse) ----------
+       Reads NMEA sentences and passes each line to JavaScript as a "usbGpsLine" event. */
+    private static final String USB_PERMISSION = "com.rimal.offroad.USB_PERMISSION";
+    private volatile boolean usbRun = false;
+    private Thread usbThread;
+    private UsbDeviceConnection usbConn;
+
+    private UsbDevice findGps(UsbManager um) {
+        for (UsbDevice d : um.getDeviceList().values()) {
+            for (int i = 0; i < d.getInterfaceCount(); i++) {
+                int c = d.getInterface(i).getInterfaceClass();
+                if (c == UsbConstants.USB_CLASS_CDC_DATA || c == UsbConstants.USB_CLASS_COMM) return d;
+            }
+        }
+        return null;
+    }
+
+    @PluginMethod
+    public void usbGpsStatus(PluginCall call) {
+        UsbManager um = (UsbManager) getContext().getSystemService(Context.USB_SERVICE);
+        UsbDevice d = um == null ? null : findGps(um);
+        JSObject r = new JSObject();
+        r.put("found", d != null);
+        r.put("running", usbRun);
+        if (d != null) { r.put("name", d.getProductName() == null ? d.getDeviceName() : d.getProductName()); r.put("permission", um.hasPermission(d)); }
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void usbGpsStart(PluginCall call) {
+        final int baud = call.getInt("baud", 9600);
+        UsbManager um = (UsbManager) getContext().getSystemService(Context.USB_SERVICE);
+        UsbDevice d = um == null ? null : findGps(um);
+        if (d == null) { call.reject("No USB GPS receiver found. Plug it in and try again."); return; }
+        if (!um.hasPermission(d)) {
+            int flags = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
+            Intent pi = new Intent(USB_PERMISSION); pi.setPackage(getContext().getPackageName());
+            BroadcastReceiver rx = new BroadcastReceiver() {
+                @Override public void onReceive(Context ctx, Intent it) {
+                    try { getContext().unregisterReceiver(this); } catch (Exception ignored) {}
+                    if (it.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) openUsb(um, d, baud, call);
+                    else call.reject("USB permission was not given");
+                }
+            };
+            IntentFilter f = new IntentFilter(USB_PERMISSION);
+            if (Build.VERSION.SDK_INT >= 33) getContext().registerReceiver(rx, f, Context.RECEIVER_NOT_EXPORTED); else getContext().registerReceiver(rx, f);
+            um.requestPermission(d, PendingIntent.getBroadcast(getContext(), 0, pi, flags));
+            return;
+        }
+        openUsb(um, d, baud, call);
+    }
+
+    private void openUsb(UsbManager um, UsbDevice d, int baud, PluginCall call) {
+        stopUsb();
+        UsbInterface comm = null, data = null;
+        for (int i = 0; i < d.getInterfaceCount(); i++) {
+            UsbInterface it = d.getInterface(i);
+            if (it.getInterfaceClass() == UsbConstants.USB_CLASS_COMM && comm == null) comm = it;
+            if (it.getInterfaceClass() == UsbConstants.USB_CLASS_CDC_DATA && data == null) data = it;
+        }
+        if (data == null) data = comm;
+        UsbEndpoint in = null;
+        for (int e = 0; data != null && e < data.getEndpointCount(); e++) {
+            UsbEndpoint ep = data.getEndpoint(e);
+            if (ep.getDirection() == UsbConstants.USB_DIR_IN && ep.getType() == UsbConstants.USB_ENDPOINT_XFER_BULK) in = ep;
+        }
+        if (in == null) { call.reject("This USB device is not a supported GPS receiver"); return; }
+        UsbDeviceConnection c = um.openDevice(d);
+        if (c == null) { call.reject("Could not open the USB GPS receiver"); return; }
+        if (comm != null) c.claimInterface(comm, true);
+        c.claimInterface(data, true);
+        if (comm != null) {
+            byte[] lc = { (byte) (baud & 0xff), (byte) ((baud >> 8) & 0xff), (byte) ((baud >> 16) & 0xff), (byte) ((baud >> 24) & 0xff), 0, 0, 8 };
+            c.controlTransfer(0x21, 0x20, 0, comm.getId(), lc, lc.length, 1000); // SET_LINE_CODING
+            c.controlTransfer(0x21, 0x22, 0x03, comm.getId(), null, 0, 1000);   // SET_CONTROL_LINE_STATE (DTR+RTS)
+        }
+        usbConn = c; usbRun = true;
+        final UsbEndpoint ep = in;
+        usbThread = new Thread(() -> {
+            byte[] buf = new byte[1024]; StringBuilder line = new StringBuilder();
+            while (usbRun) {
+                int n = usbConn.bulkTransfer(ep, buf, buf.length, 1500);
+                if (n < 0) continue;
+                for (int k = 0; k < n; k++) {
+                    char ch = (char) (buf[k] & 0xff);
+                    if (ch == '\n') { String l = line.toString().trim(); line.setLength(0); if (l.startsWith("$")) { JSObject ev = new JSObject(); ev.put("line", l); notifyListeners("usbGpsLine", ev); } }
+                    else if (line.length() < 200) line.append(ch);
+                }
+            }
+        }, "RimalUsbGps");
+        usbThread.start();
+        JSObject r = new JSObject(); r.put("name", d.getProductName() == null ? d.getDeviceName() : d.getProductName()); call.resolve(r);
+    }
+
+    private void stopUsb() {
+        usbRun = false;
+        if (usbThread != null) { try { usbThread.join(2000); } catch (InterruptedException ignored) {} usbThread = null; }
+        if (usbConn != null) { usbConn.close(); usbConn = null; }
+    }
+
+    @PluginMethod
+    public void usbGpsStop(PluginCall call) { stopUsb(); call.resolve(); }
 }
