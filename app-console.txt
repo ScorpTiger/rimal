@@ -1,0 +1,367 @@
+2026-12-03 11:47:03.494 App[14622:45738] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/F22FC8BB-6166-471A-868A-40317F40C6B7/data/Containers/Data/Application/81B314DB-6E12-40F6-A238-74C850437010/Library/Cookies/com.rimal.offroad.binarycookies
+⚡️  Loading app at capacitor://localhost...
+⚡️  WebView loaded
+⚡️  To Native ->  KeepAwake keepAwake 34214533
+⚡️  To Native ->  Geolocation checkPermissions 34214534
+⚡️  TO JS undefined
+⚡️  TO JS {"location":"granted","coarseLocation":"granted"}
+⚡️  To Native ->  Geolocation watchPosition 34214535
+⚡️  TO JS {"coords":{"altitude":0,"accuracy":5,"longitude":46.859999999999999,"trueHeading":null,"altitudeAccuracy":-1,"heading":null,"course":null,"headingAccuracy":null,"latitude":24.579999999999998,"speed":-1,"magneticHeading":null},"timestamp":1796298434735.8149
+⚡️  To Native ->  CapacitorHttp get 34214536
+2026-12-03 11:47:15.737 App[14622:45762] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"data":"iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAACDTElEQVR4nI39v68tz7LtBUZkzbW\/57zzgAvS6zbBwcACCRMJ0epWGw+Eg\/BQS+23MJBAQmoLLFxMbARI8EfgYNEu7WEgtVrCAL2nd+8957v3qsw2audYnxiRc98uLS3NWTN\/RIyIGBGZVbNm\/if\/p4iMyIiIWBErYkRcERmx4ut4Tj5tZsTava7d945YEVfEiJ
+⚡️  [warn] - Loading settings took over 8s — continuing without it
+⚡️  [warn] - Loading trips took over 8s — continuing without it
+⚡️  [warn] - Opening offline maps took over 12s — continuing without it
+⚡️  [warn] - There is no style added to the map.
+⚡️  [log] - RIMAL_STATUS {"platform":"ios","engine":true,"webgl2":true,"opfs":true,"fix":[46.86,24.58,5],"maps":0,"zoom":15,"sensor":false}
+⚡️  To Native ->  CapacitorHttp get 34214537
+⚡️  To Native ->  Filesystem mkdir 34214538
+⚡️  TO JS undefined
+⚡️  To Native ->  Filesystem deleteFile 34214539
+ERROR MESSAGE:  {"message":"'deleteFile' failed because file at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A238-74C850437010\/Library\/Caches\/dl\/ksa-terrain-20261201.pmtiles'  does not exist.","errorMessage":"'deleteFile' failed because file at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12
+⚡️  To Native ->  Filesystem getUri 34214540
+⚡️  [error] - {"message":"'deleteFile' failed because file at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/F22FC8BB-6166-471A-868A-40317F40C6B7/data/Containers/Data/Application/81B314DB-6E12-40F6-A238-74C850437010/Library/Caches/dl/ksa-terrain-20261201.pmtiles'  does not exist.","errorMessage":"'deleteFile' failed because file at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/F22FC8BB-6166-471A-868A-40317F40C6B7/data/Containers/Data/Application/81B314DB-6E12-40F6-A238-74C850437010/Library/Caches/dl/ksa-terrain-20261201.pmtiles'  does not exist.","code":"OS-PLUG-FILE-0008"}
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A238-74C850437010\/Library\/Caches\/dl\/ksa-terrain-20261201.pmtiles"}
+⚡️  To Native ->  FileTransfer addListener 34214541
+⚡️  To Native ->  FileTransfer downloadFile 34214542
+⚡️  [log] - RIMAL_LAYOUT {"vw":834,"vh":1210,"dpr":2,"portrait":true,"narrow":true,"rects":[["dash",0,24,834,66,"flex","visible","2"],["tools",0,1121,834,64,"flex","visible","2"],["map",0,90,834,1031,"block","visible","0"],["mapBtns",780,901,46,208,"flex","visible","3"]],"dashW":"0px"}
+⚡️  To Native ->  CapacitorHttp get 34214543
+⚡️  To Native ->  CapacitorHttp get 34214544
+⚡️  To Native ->  CapacitorHttp get 34214545
+⚡️  To Native ->  CapacitorHttp get 34214546
+⚡️  TO JS {"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true,"contentLength":240752729,"bytes":39757}
+⚡️  TO JS {"lengthComputable":true,"bytes":6258688,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","contentLength":240752729}
+⚡️  TO JS {"bytes":10452992,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true,"type":"download","contentLength":240752729}
+2026-12-03 11:47:57.436 App[14622:48670] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"url":"https:\/\/tiles.maps.eox.at\/wmts\/1.0.0\/s2cloudless-2024_3857\/default\/g\/14\/7036\/10325.jpg","headers":{"last-modified":"Mon, 03 Mar 2025 07:47:09 GMT","content-type":"image\/jpeg","date":"Thu, 03 Dec 2026 11:47:57 GMT","access-control-allow-o
+2026-12-03 11:47:57.511 App[14622:48670] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"data":"\/9j\/4AAQSkZJRgABAQAAAQABAAD\/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL\/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL\/wAARCAEAAQADASIAAhEBAxEB\/8QAH
+2026-12-03 11:47:57.514 App[14622:48670] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"data":"\/9j\/4AAQSkZJRgABAQAAAQABAAD\/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL\/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL\/wAARCAEAAQADASIAAhEBAxEB\/8QAH
+2026-12-03 11:47:57.518 App[14622:48670] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"url":"https:\/\/tiles.maps.eox.at\/wmts\/1.0.0\/s2cloudless-2024_3857\/default\/g\/14\/7036\/10324.jpg","status":200,"headers":{"cache-control":"max-age=604800","content-length":"19577","content-type":"image\/jpeg","last-modified":"Mon, 03 Mar 2025 07:47
+⚡️  TO JS {"contentLength":240752729,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","type":"download","bytes":13494016}
+⚡️  TO JS {"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true,"contentLength":240752729,"type":"download","bytes":18284544}
+⚡️  TO JS {"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","contentLength":240752729,"bytes":24035200,"type":"download"}
+⚡️  TO JS {"type":"download","lengthComputable":true,"bytes":31293440,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","contentLength":240752729}
+⚡️  TO JS {"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","bytes":31791232,"lengthComputable":true,"contentLength":240752729}
+⚡️  TO JS {"contentLength":240752729,"bytes":40784695,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","type":"download"}
+2026-12-03 11:47:58.355 App[14622:48690] [NSURLSession sharedSession] may not be invalidated
+ERROR MESSAGE:  {"message":"The request timed out.","errorMessage":"The request timed out.","code":"NSURLErrorDomain"}
+⚡️  TO JS {"contentLength":240752729,"bytes":42254336,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true}
+⚡️  TO JS {"contentLength":240752729,"bytes":48771319,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true}
+⚡️  TO JS {"contentLength":240752729,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","bytes":52428800}
+⚡️  TO JS {"contentLength":240752729,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","bytes":55033148}
+⚡️  TO JS {"contentLength":240752729,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","bytes":59752448}
+⚡️  TO JS {"contentLength":240752729,"bytes":63127552,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true,"type":"download"}
+⚡️  TO JS {"contentLength":240752729,"bytes":63671936,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true,"type":"download"}
+⚡️  TO JS {"contentLength":240752729,"bytes":65442688,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true}
+⚡️  TO JS {"contentLength":240752729,"bytes":70979072,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true,"type":"download"}
+⚡️  TO JS {"contentLength":240752729,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","bytes":73709056}
+⚡️  TO JS {"contentLength":240752729,"bytes":79695543,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","type":"download","lengthComputable":true}
+⚡️  TO JS {"contentLength":240752729,"bytes":83873472,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true,"type":"download"}
+⚡️  TO JS {"contentLength":240752729,"bytes":90868096,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true}
+⚡️  TO JS {"contentLength":240752729,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","bytes":95659776}
+⚡️  TO JS {"contentLength":240752729,"bytes":101924864,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","type":"download","lengthComputable":true}
+⚡️  TO JS {"contentLength":240752729,"bytes":104857600,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true,"type":"download"}
+⚡️  TO JS {"contentLength":240752729,"bytes":110346240,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true,"type":"download"}
+⚡️  TO JS {"contentLength":240752729,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","bytes":115310592}
+⚡️  TO JS {"contentLength":240752729,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","bytes":119504896}
+⚡️  TO JS {"contentLength":240752729,"bytes":129727040,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","type":"download","lengthComputable":true}
+⚡️  TO JS {"contentLength":240752729,"bytes":136692928,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true,"type":"download"}
+⚡️  TO JS {"contentLength":240752729,"bytes":141063680,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true,"type":"download"}
+⚡️  TO JS {"contentLength":240752729,"bytes":145390272,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true,"type":"download"}
+⚡️  TO JS {"contentLength":240752729,"bytes":147367744,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true}
+⚡️  TO JS {"bytes":153763840,"lengthComputable":true,"type":"download","contentLength":240752729,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":240752729,"bytes":157286400,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true,"type":"download"}
+⚡️  TO JS {"contentLength":240752729,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","bytes":163577856}
+⚡️  TO JS {"contentLength":240752729,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","bytes":168921399}
+⚡️  TO JS {"contentLength":240752729,"bytes":173099328,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true,"type":"download"}
+⚡️  TO JS {"contentLength":240752729,"bytes":178579264,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true,"type":"download"}
+⚡️  TO JS {"contentLength":240752729,"bytes":183968192,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true}
+⚡️  TO JS {"contentLength":240752729,"bytes":188162496,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true}
+⚡️  TO JS {"contentLength":240752729,"bytes":189005824,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","type":"download","lengthComputable":true}
+⚡️  TO JS {"contentLength":240752729,"bytes":195012416,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","type":"download","lengthComputable":true}
+⚡️  TO JS {"contentLength":240752729,"bytes":200131694,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true,"type":"download"}
+⚡️  TO JS {"contentLength":240752729,"bytes":207503360,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true,"type":"download"}
+⚡️  TO JS {"contentLength":240752729,"bytes":210003767,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","type":"download","lengthComputable":true}
+⚡️  TO JS {"contentLength":240752729,"bytes":216307840,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","type":"download","lengthComputable":true}
+⚡️  TO JS {"contentLength":240752729,"bytes":221708096,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","type":"download","lengthComputable":true}
+⚡️  TO JS {"contentLength":240752729,"bytes":227036864,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","type":"download","lengthComputable":true}
+⚡️  TO JS {"contentLength":240752729,"bytes":237608256,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles","lengthComputable":true}
+⚡️  TO JS {"lengthComputable":true,"bytes":240752729,"type":"download","contentLength":240752729,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-terrain-20261201\/ksa-terrain-20261201.pmtiles"}
+⚡️  TO JS {"path":"\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A238-74C850437010\/Library\/Caches\/dl\/ksa-terrain-20261201.pmtiles"}
+⚡️  [error] - {"message":"The request timed out.","errorMessage":"The request timed out.","code":"NSURLErrorDomain"}
+⚡️  To Native ->  FileTransfer removeListener -1
+⚡️  [log] - RIMAL_STATUS {"platform":"ios","engine":true,"webgl2":true,"opfs":true,"fix":[46.86,24.58,5],"maps":0,"zoom":15,"sensor":false}
+⚡️  To Native ->  CapacitorHttp get 34214547
+2026-12-03 11:48:32.736 App[14622:45766] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"data":"\/9j\/4AAQSkZJRgABAQAAAQABAAD\/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL\/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL\/wAARCAEAAQADASIAAhEBAxEB\/8QAH
+⚡️  To Native ->  CapacitorHttp get 34214548
+⚡️  To Native ->  CapacitorHttp get 34214549
+⚡️  To Native ->  CapacitorHttp get 34214550
+⚡️  To Native ->  CapacitorHttp get 34214551
+2026-12-03 11:48:32.832 App[14622:45766] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"url":"https:\/\/tiles.maps.eox.at\/wmts\/1.0.0\/s2cloudless-2024_3857\/default\/g\/14\/7037\/10325.jpg","headers":{"content-type":"image\/jpeg","cache-control":"max-age=604800","last-modified":"Mon, 03 Mar 2025 07:47:09 GMT","access-control-allow-credent
+2026-12-03 11:48:32.835 App[14622:45766] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"headers":{"strict-transport-security":"max-age=16000000; includeSubDomains; preload;","cache-control":"max-age=604800","date":"Thu, 03 Dec 2026 11:47:57 GMT","server":"Apache\/2.4.59 (Debian)","content-type":"image\/jpeg","expires":"Thu, 10 Dec 2026 11:4
+2026-12-03 11:48:32.837 App[14622:45766] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"headers":{"content-type":"image\/jpeg","access-control-allow-origin":"*","access-control-allow-credentials":"true","vary":"Origin","cache-control":"max-age=604800","last-modified":"Mon, 03 Mar 2025 07:47:09 GMT","expires":"Thu, 10 Dec 2026 11:47:57 GMT",
+⚡️  To Native ->  CapacitorHttp get 34214552
+⚡️  To Native ->  CapacitorHttp get 34214553
+⚡️  To Native ->  CapacitorHttp get 34214554
+⚡️  To Native ->  CapacitorHttp get 34214555
+2026-12-03 11:48:40.656 App[14622:50541] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"url":"https:\/\/tiles.maps.eox.at\/wmts\/1.0.0\/s2cloudless-2024_3857\/default\/g\/14\/7037\/10324.jpg","status":200,"headers":{"access-control-allow-credentials":"true","expires":"Thu, 10 Dec 2026 11:47:57 GMT","date":"Thu, 03 Dec 2026 11:47:57 GMT","st
+2026-12-03 11:48:40.658 App[14622:50541] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"status":200,"headers":{"content-type":"image\/jpeg","date":"Thu, 03 Dec 2026 11:47:57 GMT","last-modified":"Mon, 03 Mar 2025 07:47:09 GMT","strict-transport-security":"max-age=16000000; includeSubDomains; preload;","cache-control":"max-age=604800","conte
+2026-12-03 11:48:40.660 App[14622:50541] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"status":200,"headers":{"vary":"Origin","access-control-allow-credentials":"true","access-control-allow-origin":"*","cache-control":"max-age=604800","date":"Thu, 03 Dec 2026 11:47:57 GMT","content-length":"19577","last-modified":"Mon, 03 Mar 2025 07:47:09
+2026-12-03 11:48:40.668 App[14622:50541] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"url":"https:\/\/tiles.maps.eox.at\/wmts\/1.0.0\/s2cloudless-2024_3857\/default\/g\/14\/7036\/10325.jpg","status":200,"headers":{"access-control-allow-credentials":"true","expires":"Thu, 10 Dec 2026 11:47:57 GMT","content-length":"18266","strict-transport
+⚡️  To Native ->  Filesystem deleteFile 34214556
+⚡️  TO JS undefined
+⚡️  To Native ->  Filesystem mkdir 34214557
+ERROR MESSAGE:  {"errorMessage":"Directory at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A238-74C850437010\/Library\/Caches\/dl\/'  already exists, cannot be overwritten.","code":"OS-PLUG-FILE-0010","message":"Directory at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A238-74C850437010\
+⚡️  [error] - {"errorMessage":"Directory at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/F22FC8BB-6166-471A-868A-40317F40C6B7/data/Containers/Data/Application/81B314DB-6E12-40F6-A238-74C850437010/Library/Caches/dl/'  already exists, cannot be overwritten.","code":"OS-PLUG-FILE-0010","message":"Directory at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/F22FC8BB-6166-471A-868A-40317F40C6B7/data/Containers/Data/Application/81B314DB-6E12-40F6-A238-74C850437010/Library/Caches/dl/'  already exists, cannot be overwritten."}
+⚡️  To Native ->  Filesystem deleteFile 34214558
+ERROR MESSAGE:  {"errorMessage":"'deleteFile' failed because file at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A238-74C850437010\/Library\/Caches\/dl\/ksa-poi-20261201.json'  does not exist.","message":"'deleteFile' failed because file at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A
+⚡️  [error] - {"errorMessage":"'deleteFile' failed because file at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/F22FC8BB-6166-471A-868A-40317F40C6B7/data/Containers/Data/Application/81B314DB-6E12-40F6-A238-74C850437010/Library/Caches/dl/ksa-poi-20261201.json'  does not exist.","message":"'deleteFile' failed because file at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/F22FC8BB-6166-471A-868A-40317F40C6B7/data/Containers/Data/Application/81B314DB-6E12-40F6-A238-74C850437010/Library/Caches/dl/ksa-poi-20261201.json'  does not exist.","code":"OS-PLUG-FILE-0008"}
+⚡️  To Native ->  Filesystem getUri 34214559
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A238-74C850437010\/Library\/Caches\/dl\/ksa-poi-20261201.json"}
+⚡️  To Native ->  FileTransfer addListener 34214560
+⚡️  To Native ->  FileTransfer downloadFile 34214561
+⚡️  TO JS {"contentLength":3471378,"type":"download","bytes":20652,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-poi-20261201\/ksa-poi-20261201.json","lengthComputable":true}
+⚡️  TO JS {"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-poi-20261201\/ksa-poi-20261201.json","contentLength":3471378,"type":"download","lengthComputable":true,"bytes":3471378}
+⚡️  TO JS {"path":"\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A238-74C850437010\/Library\/Caches\/dl\/ksa-poi-20261201.json"}
+⚡️  To Native ->  FileTransfer removeListener -1
+⚡️  To Native ->  Filesystem deleteFile 34214562
+⚡️  TO JS undefined
+⚡️  To Native ->  Filesystem mkdir 34214563
+ERROR MESSAGE:  {"message":"Directory at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A238-74C850437010\/Library\/Caches\/dl\/'  already exists, cannot be overwritten.","code":"OS-PLUG-FILE-0010","errorMessage":"Directory at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A238-74C850437010\
+⚡️  [error] - {"message":"Directory at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/F22FC8BB-6166-471A-868A-40317F40C6B7/data/Containers/Data/Application/81B314DB-6E12-40F6-A238-74C850437010/Library/Caches/dl/'  already exists, cannot be overwritten.","code":"OS-PLUG-FILE-0010","errorMessage":"Directory at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/F22FC8BB-6166-471A-868A-40317F40C6B7/data/Containers/Data/Application/81B314DB-6E12-40F6-A238-74C850437010/Library/Caches/dl/'  already exists, cannot be overwritten."}
+⚡️  To Native ->  Filesystem deleteFile 34214564
+ERROR MESSAGE:  {"message":"'deleteFile' failed because file at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A238-74C850437010\/Library\/Caches\/dl\/ksa-map-20261201.pmtiles'  does not exist.","code":"OS-PLUG-FILE-0008","errorMessage":"'deleteFile' failed because file at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/App
+⚡️  [error] - {"message":"'deleteFile' failed because file at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/F22FC8BB-6166-471A-868A-40317F40C6B7/data/Containers/Data/Application/81B314DB-6E12-40F6-A238-74C850437010/Library/Caches/dl/ksa-map-20261201.pmtiles'  does not exist.","code":"OS-PLUG-FILE-0008","errorMessage":"'deleteFile' failed because file at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/F22FC8BB-6166-471A-868A-40317F40C6B7/data/Containers/Data/Application/81B314DB-6E12-40F6-A238-74C850437010/Library/Caches/dl/ksa-map-20261201.pmtiles'  does not exist."}
+⚡️  To Native ->  Filesystem getUri 34214565
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A238-74C850437010\/Library\/Caches\/dl\/ksa-map-20261201.pmtiles"}
+⚡️  To Native ->  FileTransfer addListener 34214566
+⚡️  To Native ->  FileTransfer downloadFile 34214567
+⚡️  TO JS {"bytes":32768,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"lengthComputable":true,"bytes":9060352,"contentLength":956748150,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles","type":"download","bytes":10485760,"contentLength":956748150,"lengthComputable":true}
+⚡️  TO JS {"contentLength":956748150,"bytes":14154304,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"lengthComputable":true,"bytes":16138240,"contentLength":956748150,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"lengthComputable":true,"bytes":20086784,"contentLength":956748150,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles","type":"download","bytes":20971520,"contentLength":956748150,"lengthComputable":true}
+⚡️  TO JS {"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles","type":"download","bytes":23076907,"contentLength":956748150,"lengthComputable":true}
+⚡️  TO JS {"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles","type":"download","bytes":31457280,"contentLength":956748150,"lengthComputable":true}
+⚡️  TO JS {"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles","type":"download","bytes":38429419,"contentLength":956748150,"lengthComputable":true}
+⚡️  TO JS {"contentLength":956748150,"bytes":42395456,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"lengthComputable":true,"type":"download","bytes":51642368,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":52428800,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":57692992,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"bytes":62914560,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":68592064,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"bytes":73885504,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":78956928,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":83797824,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":83886080,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":85572928,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":90423296,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"bytes":94371840,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":94838492,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":104857600,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":110225216,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"bytes":114747191,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":115343360,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"lengthComputable":true,"bytes":123387895,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"lengthComputable":true,"bytes":125829120,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":130023424,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"bytes":134692800,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":136314880,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"bytes":137656942,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles","type":"download"}
+⚡️  TO JS {"contentLength":956748150,"lengthComputable":true,"bytes":142950400,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":146800640,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"bytes":153558391,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":157286400,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":161464320,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":167041024,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":167772160,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"lengthComputable":true,"type":"download","bytes":170772864,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":173883392,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"lengthComputable":true,"type":"download","bytes":177176576,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":178257920,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":180627264,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"bytes":186630144,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":188743680,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":190906112,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"lengthComputable":true,"type":"download","bytes":195977728,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"bytes":199521452,"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":203898880,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"lengthComputable":true,"type":"download","bytes":207142912,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"lengthComputable":true,"type":"download","bytes":209715200,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"lengthComputable":true,"type":"download","bytes":212242112,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"lengthComputable":true,"type":"download","bytes":218148548,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":220200960,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"bytes":226353500,"type":"download","contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+2026-12-03 11:48:55.457 App[14622:50825] [NSURLSession sharedSession] may not be invalidated
+ERROR MESSAGE:  {"message":"The request timed out.","code":"NSURLErrorDomain","errorMessage":"The request timed out."}
+⚡️  [error] - {"message":"The request timed out.","code":"NSURLErrorDomain","errorMessage":"The request timed out."}
+⚡️  [warn] - Weather fetch failed The request timed out.
+⚡️  TO JS {"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles","type":"download","bytes":230948864,"contentLength":956748150}
+⚡️  TO JS {"type":"download","lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles","bytes":236060672,"contentLength":956748150}
+⚡️  TO JS {"bytes":241041408,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles","contentLength":956748150,"lengthComputable":true}
+⚡️  TO JS {"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles","contentLength":956748150,"type":"download","bytes":242213422}
+⚡️  TO JS {"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles","type":"download","bytes":252231680,"contentLength":956748150}
+⚡️  TO JS {"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles","contentLength":956748150,"type":"download","bytes":260018880}
+⚡️  TO JS {"contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles","type":"download","bytes":262144000}
+⚡️  TO JS {"bytes":265420736,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles","contentLength":956748150,"lengthComputable":true}
+⚡️  TO JS {"contentLength":956748150,"type":"download","lengthComputable":true,"bytes":272010752,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  TO JS {"contentLength":956748150,"lengthComputable":true,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles","type":"download","bytes":272629760}
+⚡️  TO JS {"contentLength":956748150,"type":"download","lengthComputable":true,"bytes":278802551,"url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles"}
+⚡️  WebView process terminated
+⚡️  WebView loaded
+⚡️  To Native ->  KeepAwake keepAwake 44843803
+⚡️  To Native ->  Geolocation checkPermissions 44843804
+⚡️  TO JS undefined
+⚡️  TO JS {"location":"granted","coarseLocation":"granted"}
+⚡️  To Native ->  Geolocation watchPosition 44843805
+⚡️  WebView process terminated
+⚡️  WebView loaded
+⚡️  To Native ->  KeepAwake keepAwake 105212829
+⚡️  TO JS undefined
+⚡️  To Native ->  Geolocation checkPermissions 105212830
+⚡️  TO JS {"coarseLocation":"granted","location":"granted"}
+⚡️  To Native ->  Geolocation watchPosition 105212831
+⚡️  WebView process terminated
+⚡️  WebView loaded
+⚡️  To Native ->  KeepAwake keepAwake 43547336
+⚡️  To Native ->  Geolocation checkPermissions 43547337
+⚡️  TO JS undefined
+⚡️  TO JS {"coarseLocation":"granted","location":"granted"}
+⚡️  To Native ->  Geolocation watchPosition 43547338
+⚡️  TO JS {"path":"\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A238-74C850437010\/Library\/Caches\/dl\/ksa-map-20261201.pmtiles"}
+⚡️  WebView process terminated
+⚡️  WebView loaded
+⚡️  To Native ->  KeepAwake keepAwake 64689867
+⚡️  TO JS undefined
+⚡️  To Native ->  Geolocation checkPermissions 64689868
+⚡️  TO JS {"location":"granted","coarseLocation":"granted"}
+⚡️  To Native ->  Geolocation watchPosition 64689869
+⚡️  WebView process terminated
+⚡️  WebView loaded
+⚡️  To Native ->  KeepAwake keepAwake 79655631
+⚡️  To Native ->  Geolocation checkPermissions 79655632
+⚡️  TO JS undefined
+⚡️  TO JS {"location":"granted","coarseLocation":"granted"}
+⚡️  To Native ->  Geolocation watchPosition 79655633
+⚡️  WebView process terminated
+⚡️  WebView loaded
+⚡️  To Native ->  KeepAwake keepAwake 79102654
+⚡️  To Native ->  Geolocation checkPermissions 79102655
+⚡️  TO JS undefined
+⚡️  TO JS {"location":"granted","coarseLocation":"granted"}
+⚡️  To Native ->  Geolocation watchPosition 79102656
+⚡️  WebView process terminated
+⚡️  WebView loaded
+⚡️  To Native ->  KeepAwake keepAwake 83097608
+⚡️  To Native ->  Geolocation checkPermissions 83097609
+⚡️  TO JS undefined
+⚡️  TO JS {"coarseLocation":"granted","location":"granted"}
+⚡️  To Native ->  Geolocation watchPosition 83097610
+⚡️  WebView process terminated
+⚡️  WebView loaded
+⚡️  To Native ->  KeepAwake keepAwake 33345247
+⚡️  To Native ->  Geolocation checkPermissions 33345248
+⚡️  TO JS undefined
+⚡️  TO JS {"location":"granted","coarseLocation":"granted"}
+⚡️  To Native ->  Geolocation watchPosition 33345249
+⚡️  WebView process terminated
+⚡️  WebView loaded
+⚡️  To Native ->  KeepAwake keepAwake 108100748
+⚡️  To Native ->  Geolocation checkPermissions 108100749
+⚡️  TO JS undefined
+⚡️  TO JS {"coarseLocation":"granted","location":"granted"}
+⚡️  To Native ->  Geolocation watchPosition 108100750
+⚡️  WebView process terminated
+⚡️  WebView loaded
+⚡️  To Native ->  KeepAwake keepAwake 1946943
+⚡️  TO JS undefined
+⚡️  To Native ->  Geolocation checkPermissions 1946944
+⚡️  TO JS {"location":"granted","coarseLocation":"granted"}
+⚡️  To Native ->  Geolocation watchPosition 1946945
+⚡️  WebView process terminated
+⚡️  WebView loaded
+⚡️  To Native ->  KeepAwake keepAwake 89055415
+⚡️  To Native ->  Geolocation checkPermissions 89055416
+⚡️  TO JS undefined
+⚡️  TO JS {"location":"granted","coarseLocation":"granted"}
+⚡️  To Native ->  Geolocation watchPosition 89055417
+⚡️  WebView process terminated
+⚡️  WebView loaded
+⚡️  To Native ->  KeepAwake keepAwake 47979797
+⚡️  To Native ->  Geolocation checkPermissions 47979798
+⚡️  TO JS undefined
+⚡️  TO JS {"location":"granted","coarseLocation":"granted"}
+⚡️  To Native ->  Geolocation watchPosition 47979799
+ERROR MESSAGE:  {"message":"Could not obtain location in time. Try with a higher timeout.","errorMessage":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+ERROR MESSAGE:  {"message":"Could not obtain location in time. Try with a higher timeout.","errorMessage":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+ERROR MESSAGE:  {"code":"OS-PLUG-GLOC-0010","message":"Could not obtain location in time. Try with a higher timeout.","errorMessage":"Could not obtain location in time. Try with a higher timeout."}
+ERROR MESSAGE:  {"message":"Could not obtain location in time. Try with a higher timeout.","errorMessage":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+ERROR MESSAGE:  {"message":"Could not obtain location in time. Try with a higher timeout.","errorMessage":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+ERROR MESSAGE:  {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+ERROR MESSAGE:  {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+ERROR MESSAGE:  {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+ERROR MESSAGE:  {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+ERROR MESSAGE:  {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+ERROR MESSAGE:  {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+ERROR MESSAGE:  {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+ERROR MESSAGE:  {"code":"OS-PLUG-GLOC-0010","errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout."}
+⚡️  [warn] - Loading settings took over 8s — continuing without it
+⚡️  [warn] - Loading trips took over 8s — continuing without it
+⚡️  [error] - {"message":"Could not obtain location in time. Try with a higher timeout.","errorMessage":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [warn] - {"message":"Could not obtain location in time. Try with a higher timeout.","errorMessage":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [error] - {"message":"Could not obtain location in time. Try with a higher timeout.","errorMessage":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [warn] - {"message":"Could not obtain location in time. Try with a higher timeout.","errorMessage":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [error] - {"code":"OS-PLUG-GLOC-0010","message":"Could not obtain location in time. Try with a higher timeout.","errorMessage":"Could not obtain location in time. Try with a higher timeout."}
+⚡️  [warn] - {"code":"OS-PLUG-GLOC-0010","message":"Could not obtain location in time. Try with a higher timeout.","errorMessage":"Could not obtain location in time. Try with a higher timeout."}
+⚡️  [error] - {"message":"Could not obtain location in time. Try with a higher timeout.","errorMessage":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [warn] - {"message":"Could not obtain location in time. Try with a higher timeout.","errorMessage":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [error] - {"message":"Could not obtain location in time. Try with a higher timeout.","errorMessage":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [warn] - {"message":"Could not obtain location in time. Try with a higher timeout.","errorMessage":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [error] - {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [warn] - {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [error] - {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [error] - {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [warn] - {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [error] - {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [warn] - {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [error] - {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [warn] - {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [error] - {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [warn] - {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [error] - {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [warn] - {"errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout.","code":"OS-PLUG-GLOC-0010"}
+⚡️  [error] - {"code":"OS-PLUG-GLOC-0010","errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout."}
+⚡️  [warn] - {"code":"OS-PLUG-GLOC-0010","errorMessage":"Could not obtain location in time. Try with a higher timeout.","message":"Could not obtain location in time. Try with a higher timeout."}
+⚡️  [warn] - Opening offline maps took over 12s — continuing without it
+⚡️  [warn] - There is no style added to the map.
+⚡️  [log] - RIMAL_STATUS {"platform":"ios","engine":true,"webgl2":true,"opfs":true,"fix":null,"maps":1,"zoom":15,"sensor":false}
+⚡️  [log] - RIMAL_LAYOUT {"vw":834,"vh":1210,"dpr":2,"portrait":true,"narrow":true,"rects":[["dash",0,24,834,66,"flex","visible","2"],["tools",0,1121,834,64,"flex","visible","2"],["map",0,90,834,1031,"block","visible","0"],["mapBtns",780,901,46,208,"flex","visible","3"]],"dashW":"0px"}
+⚡️  To Native ->  Filesystem mkdir 47979800
+ERROR MESSAGE:  {"message":"Directory at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A238-74C850437010\/Library\/Caches\/dl\/'  already exists, cannot be overwritten.","errorMessage":"Directory at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A238-74C850437010\/Library\/Caches\/dl\/'  al
+⚡️  To Native ->  Filesystem deleteFile 47979801
+⚡️  [error] - {"message":"Directory at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/F22FC8BB-6166-471A-868A-40317F40C6B7/data/Containers/Data/Application/81B314DB-6E12-40F6-A238-74C850437010/Library/Caches/dl/'  already exists, cannot be overwritten.","errorMessage":"Directory at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/F22FC8BB-6166-471A-868A-40317F40C6B7/data/Containers/Data/Application/81B314DB-6E12-40F6-A238-74C850437010/Library/Caches/dl/'  already exists, cannot be overwritten.","code":"OS-PLUG-FILE-0010"}
+⚡️  TO JS undefined
+⚡️  To Native ->  Filesystem getUri 47979802
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A238-74C850437010\/Library\/Caches\/dl\/ksa-map-20261201.pmtiles"}
+⚡️  To Native ->  FileTransfer addListener 47979803
+⚡️  To Native ->  FileTransfer downloadFile 47979804
+⚡️  TO JS {"lengthComputable":true,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles","bytes":16375,"contentLength":956748150}
+⚡️  TO JS {"contentLength":956748150,"type":"download","url":"https:\/\/github.com\/ScorpTiger\/rimal\/releases\/download\/pack-map-20261201\/ksa-map-20261201.pmtiles","bytes":6280002,"lengthComputable":true}
+Error Domain=WKErrorDomain Code=5 "JavaScript execution returned a result of an unsupported type" UserInfo={NSLocalizedDescription=JavaScript execution returned a result of an unsupported type}
+⚡️  WebView process terminated
+⚡️  TO JS {"path":"\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/F22FC8BB-6166-471A-868A-40317F40C6B7\/data\/Containers\/Data\/Application\/81B314DB-6E12-40F6-A238-74C850437010\/Library\/Caches\/dl\/ksa-map-20261201.pmtiles"}
+⚡️  WebView loaded
