@@ -130,7 +130,9 @@ def connect(port):
         except Exception as e: diag = {'error': str(e)}
         try: diag['host'] = subprocess.run('df -h / | tail -1; free -m | head -2; pgrep -fa qemu | head -c 200', shell=True, capture_output=True, text=True, timeout=20).stdout
         except Exception as e: diag['host'] = str(e)
-        print('   diagnostics:', json.dumps(diag)[:1200], flush=True)
+        print('   diagnostics:', json.dumps({k: v for k, v in diag.items() if k != 'host'})[:600], '| host:', diag.get('host', '')[-400:].replace('\n', ' / '), flush=True)
+        print('   logcat (rimal/fatal):', '\n      '.join([l for l in lc.splitlines() if re.search(r'FATAL|AndroidRuntime|rimal', l)][-25:]), flush=True)
+        if n == 0 and not adb('shell', 'echo', 'ok', timeout=20).strip(): print('   the emulator itself is not answering (adb offline) — infrastructure, not the app', flush=True)
         open(f'{OUT}/crash-{n}.txt', 'a').write('\n\nDIAG ' + json.dumps(diag, indent=1))
         if n < 3:
             time.sleep(15)
