@@ -1,0 +1,44 @@
+[
+ {
+  "test": "App starts natively (Capacitor, engine check)",
+  "ok": false,
+  "detail": "RuntimeError: no WebView devtools socket\ndevice_test.py\", line 137, in connect\n    return connect(port)\n           ^^^^^^^^^^^^^\n  File \"/home/runner/work/rimal/rimal/scripts/device_test.py\", line 137, in connect\n    return connect(port)\n           ^^^^^^^^^^^^^\n  File \"/home/runner/work/rimal/rimal/scripts/device_test.py\", line 138, in connect\n    raise RuntimeError('no WebView devtools socket')\nRuntimeError: no WebView devtools socket\n",
+  "t": 931
+ },
+ {
+  "test": "v4: native helpers \u2014 app version/signing, voice engine, app-update check, phone layout",
+  "ok": false,
+  "detail": "RuntimeError: no WebView devtools socket\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/rimal/rimal/scripts/device_test.py\", line 109, in _retry\n    self.p = connect(self.port); self.p.console = self.console\n             ^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/rimal/rimal/scripts/device_test.py\", line 138, in connect\n    raise RuntimeError('no WebView devtools socket')\nRuntimeError: no WebView devtools socket\n",
+  "t": 1136
+ },
+ {
+  "test": "Downloads work on this Android version (manual PDF, app APK, places pack) \u2014 the Android 10 bug",
+  "ok": false,
+  "detail": "RuntimeError: no WebView devtools socket\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/rimal/rimal/scripts/device_test.py\", line 109, in _retry\n    self.p = connect(self.port); self.p.console = self.console\n             ^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/rimal/rimal/scripts/device_test.py\", line 138, in connect\n    raise RuntimeError('no WebView devtools socket')\nRuntimeError: no WebView devtools socket\n",
+  "t": 1341
+ },
+ {
+  "test": "Pitch & roll: level at start, then real accelerometer tilts (emulator sensor)",
+  "ok": false,
+  "detail": "RuntimeError: no WebView devtools socket\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/rimal/rimal/scripts/device_test.py\", line 109, in _retry\n    self.p = connect(self.port); self.p.console = self.console\n             ^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/rimal/rimal/scripts/device_test.py\", line 138, in connect\n    raise RuntimeError('no WebView devtools socket')\nRuntimeError: no WebView devtools socket\n",
+  "t": 1549
+ },
+ {
+  "test": "GPS fix from Android location (permission + WebView geolocation)",
+  "ok": false,
+  "detail": "RuntimeError: no WebView devtools socket\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/rimal/rimal/scripts/device_test.py\", line 109, in _retry\n    self.p = connect(self.port); self.p.console = self.console\n             ^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/rimal/rimal/scripts/device_test.py\", line 138, in connect\n    raise RuntimeError('no WebView devtools socket')\nRuntimeError: no WebView devtools socket\n",
+  "t": 1754
+ },
+ {
+  "test": "Real satellite imagery fetched online (EOX via native HTTP)",
+  "ok": false,
+  "detail": "RuntimeError: no WebView devtools socket\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/rimal/rimal/scripts/device_test.py\", line 109, in _retry\n    self.p = connect(self.port); self.p.console = self.console\n             ^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/rimal/rimal/scripts/device_test.py\", line 138, in connect\n    raise RuntimeError('no WebView devtools socket')\nRuntimeError: no WebView devtools socket\n",
+  "t": 1960
+ },
+ {
+  "test": "Real terrain tiles + elevation lookup (AWS)",
+  "ok": false,
+  "detail": "RuntimeError: no WebView devtools socket\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/rimal/rimal/scripts/device_test.py\", line 109, in _retry\n    self.p = connect(self.port); self.p.console = self.console\n             ^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/rimal/rimal/scripts/device_test.py\", line 138, in connect\n    raise RuntimeError('no WebView devtools socket')\nRuntimeError: no WebView devtools socket\n",
+  "t": 2165
+ }
+]
