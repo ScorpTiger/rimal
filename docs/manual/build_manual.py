@@ -125,6 +125,7 @@ st += [P('1. Welcome to Rimal', h1),
        Spacer(1, 8),
        P('Do I need internet?', h2),
        P('Only to download the maps the first time and to fetch updates and weather. After that, maps, imagery, terrain, search, trips and navigation all work completely offline. When the unit finds internet again, Rimal quietly checks for newer maps and a fresh forecast.'),
+       box('Safety note and privacy', 'The first time Rimal starts it shows a short safety note: maps and directions can be wrong, so always check the way with your own eyes. Rimal has no account, no ads and no tracking — your trips, photos and position stay on the unit. Read it again any time under <b>Settings &amp; tools → About &amp; privacy</b>.'),
        PageBreak()]
 
 # ---------------- 2 install
@@ -286,7 +287,7 @@ st += [P('7. Navigating', h1),
        Spacer(1, 6),
        P('Road directions or a straight line', h2),
        P('Go To works in two ways. Choose at the top of the Go To window: <b>Along roads</b> or <b>Straight line</b>.'),
-       ] + B(['<b>Along roads</b> (needs the optional <b>Road directions</b> pack): Rimal works out the quickest way along roads, streets and, unless you tick <b>Avoid desert tracks</b>, mapped tracks — like a car sat-nav. The bar shows the next turn (for example “↱ 300 m · Turn right onto King Fahd Road”), and with voice guidance on it is spoken ahead of each turn and roundabout (“take the second exit”). If you leave the route, Rimal works out a new one after a few seconds. If the target is off the road, the route ends at the nearest road and the last part is a straight line: “Leave the road and continue 400 m off-road”.',
+       ] + B(['<b>Along roads</b> (needs the optional <b>Road directions</b> pack): Rimal works out the quickest way along roads, streets and, unless you tick <b>Avoid desert tracks</b>, mapped tracks — like a car sat-nav. The bar shows the next turn (for example “↱ 300 m · Turn right onto King Fahd Road”), and with voice guidance on it is spoken ahead of each turn and roundabout (“take the second exit”), and on highways it tells you which side to exit and when to merge. If you leave the route, Rimal works out a new one after a few seconds. If the target is off the road, the route ends at the nearest road and the last part is a straight line: “Leave the road and continue 400 m off-road”.',
               '<b>Straight line</b>: the magenta line points <b>directly</b> at the target, the way off-road GPS units do. Use it in open desert. It is also used when the Road directions pack is not installed, or when you are more than 3 km from any road.']) + [
        img(UI + 'routing-offer.jpg', 11, 'The question Rimal asks before downloading road directions.'),
        box('Installing Road directions', 'The road network for the whole Kingdom is an extra <b>about 70 MB</b> download, so Rimal asks first: when it is online it shows <b>“New: road directions — optional … download”</b>. Tap <b>Choose…</b> → <b>Download road directions</b> or <b>Not now</b>. Change your mind any time in <b>Maps → Updates &amp; files</b>: the <b>Road directions</b> switch downloads it, and switching it off removes the file and frees the space. You can also copy <b>ksa-routing-….rrt</b> from the Releases page to USB and import it like the other packs. It is updated monthly with the other packs.'),
@@ -312,7 +313,7 @@ st += [P('8. Safety tools', h1),
        img(UI + 'tools.jpg', 11, 'Settings & tools.'),
        P('Emergency (SOS)', h2),
        side(UI + 'sos.jpg', 8.2, B(['Your position in large text in three formats, altitude, accuracy, and the direction and distance to the nearest town — ready to read to an operator.',
-                                    'Buttons: call <b>911</b>, <b>Red Crescent 997</b>, <b>Send location by SMS</b> (works with very weak signal), <b>Save this spot</b>.'])),
+                                    'Buttons: call <b>911</b>, <b>Red Crescent 997</b>, <b>Send location by SMS</b> (works with very weak signal), <b>Save this spot</b>, and <b>Read my position aloud</b> for a CB radio or phone call.'])),
        P('Weather and heat', h2)] + B([
        'Current temperature, sky, wind, gusts and visibility, and the next days. Fetched whenever the unit is online and <b>kept for offline use</b> (the age is shown).',
        'Strong gusts (over 50 km/h) show a blowing-sand warning.',
@@ -404,7 +405,39 @@ st += [P('11. Activity log and reporting problems', h1),
        PageBreak()]
 
 # ---------------- 12 settings
-st += [P('12. Settings reference', h1),
+st += [P('12. Car gadgets, convoy and photos', h1),
+       P('Rimal can work with a few small add-ons. All are optional and found under <b>Settings &amp; tools</b>.'),
+       P('Battery monitor (second battery)', h2),
+       side(UI + 'battery.jpg', 8.2, B(['Clip a <b>BM2</b> or <b>BM6</b> Bluetooth battery monitor onto the terminals of the battery you want to watch — usually the second battery that runs the fridge.',
+            '<b>Settings &amp; tools → Battery monitor → + Pair monitor</b>, then pick it from the list. Rimal reconnects by itself every time it starts.',
+            'You see the voltage and an estimated charge %. Choose <b>Lead-acid / AGM</b> or <b>Lithium</b> so the estimate fits your battery.',
+            '<b>Low-voltage warning</b>: below the level you set (11.9 V lead-acid, 12.8 V lithium by default) for a minute, Rimal shows and speaks a warning.',
+            'Add the <b>Aux battery</b> field to the dashboard (tap any data box) to see the voltage while driving.'])),
+       box('About the charge %', 'It is estimated from voltage, so it is only accurate when the battery has rested for a while with nothing charging or running. While driving or with the fridge on, watch the voltage instead.'),
+       P('Convoy — see the other cars without phone signal', h2),
+       side(UI + 'convoy.jpg', 8.2, B(['Each car needs a small <b>Meshtastic LoRa radio</b> (for example SenseCAP T1000-E or a Heltec V3 board) — <b>868 MHz version</b>.',
+            'Once, in the free Meshtastic phone app: set each radio’s region to <b>EU_868</b> and give all radios the same <b>private channel</b> name and key.',
+            'In Rimal: <b>Settings &amp; tools → Convoy → + Pair radio</b>. Enter this car’s name. Rimal connects to the radio by Bluetooth and reconnects by itself at start-up.',
+            'Every 30 seconds Rimal sends your position through the radio. The other cars appear on the map as <b>blue dots with names</b>; a car not heard for 10 minutes turns grey.',
+            'The list shows each car’s distance, direction, speed and when it was last heard. <b>Go to</b> navigates to it.',
+            '<b>Quick messages</b>: Stuck — need help, Stopping, Wait for me, All OK, Fuel stop, Puncture, Turning back, or your own text. Incoming messages pop up and are read aloud.'])),
+       img(UI + 'convoy-map.jpg', 13, 'Two cars of the convoy on the map; the dashboard shows the aux battery voltage and how many cars are heard.'),
+       box('Range and rules', 'Range is a few kilometres in open desert and more from high ground; every radio also relays for the others. Rimal uses the 866–869 MHz band, which Saudi Arabia allows licence-free for low-power devices. Buy radios locally where possible. Cars running plain Meshtastic (without Rimal) also appear, labelled “(Meshtastic)”, but their position may be rounded.'),
+       P('Read my position aloud (CB radio)', h2)] + B([
+       '<b>Settings &amp; tools → Read my position</b>, or the button in <b>Emergency</b>: Rimal speaks your coordinates slowly, digit by digit, plus the nearest town and your CB channel — hold your CB microphone near the speaker or read along.',
+       'Set the convoy’s <b>CB channel</b> in the Convoy window; it is added to the read-out.']) + [
+       P('Photo journal', h2),
+       side(UI + 'photo.jpg', 8.2, B(['<b>Settings &amp; tools → Photo here</b> opens the camera. The photo is pinned to your current position (or the map centre without GPS) as a <b>purple dot</b>.',
+            'Tap a purple dot to see the photo, add a note (“camp spot”, “soft sand”), navigate back to it or share its location.',
+            'Photos are shrunk to save space and stay on this unit; they are not part of the backup file.'])),
+       P('USB GPS receiver', h2)] + B([
+       'If a screen’s own GPS is weak, plug a USB GPS “mouse” such as the <b>VK-162</b> into a USB port.',
+       '<b>Settings → GPS accuracy → USB GPS receiver</b> on. Allow USB access when Android asks. The note below the switch shows whether it is connected and has a position.',
+       'While the USB receiver has a position Rimal uses it instead of the built-in GPS, and switches back by itself if it is unplugged.']) + [
+       PageBreak()]
+
+# ---------------- 13 settings
+st += [P('13. Settings reference', h1),
        tbl([['Setting', 'Options', 'Notes'],
             ['Units', 'Metric / Imperial', 'km, m, km/h or mi, ft, mph'],
             ['Coordinate format', 'Decimal · Deg Min · DMS · UTM', 'Used everywhere positions are shown'],
@@ -422,6 +455,7 @@ st += [P('12. Settings reference', h1),
             ['Voice guidance', 'On / off, Test voice', 'Spoken distances, arrival and warnings'],
             ['Snap to roads', 'On (default) / off', 'Keeps position and track on streets'],
             ['Learn and correct GPS error', 'On (default) / off', 'Learned on roads, used everywhere'],
+            ['USB GPS receiver', 'On / off', 'Plug-in GPS (section 12)'],
             ['Demo GPS', 'On / off', 'Simulated drive'],
             ['Maps → View', 'Map view, 3D, hillshade, contours, brightness, Day/Night, labels', 'Section 5'],
             ['Maps → Satellite & areas', 'Imagery source, keep viewed tiles, download area', 'Section 3.4'],
@@ -429,7 +463,7 @@ st += [P('12. Settings reference', h1),
        PageBreak()]
 
 # ---------------- 13 troubleshooting
-st += [P('13. Troubleshooting', h1),
+st += [P('14. Troubleshooting', h1),
        tbl([['Problem', 'What to do'],
             ['“NO GPS” or “SEARCHING GPS”', 'Check Location is allowed for Rimal and the car is outside. Test with a GPS test app: if it also finds nothing, the problem is the car screen’s antenna or GPS. Restarting the car screen (reset button) has fixed it before. Put the antenna on top of the dashboard near the windscreen, away from metal. A USB GPS receiver (for example VK-162) is a cheap fix for a weak built-in GPS.'],
             ['GPS keeps dropping (GPS LOST)', 'Same antenna advice. Flag the issue — the activity log records every dropout and its accuracy, which shows whether it is the antenna or the app.'],
@@ -442,6 +476,8 @@ st += [P('13. Troubleshooting', h1),
             ['Pitch & roll gauges missing', 'The car screen has no motion sensor. They work on phones and tablets.'],
             ['Track runs beside the road or over houses', 'Keep Snap to roads and Learn GPS error on (Settings → GPS accuracy). Set Track detail to High. Move the GPS antenna to a clear view of the sky. Trips recorded before version 4 are not corrected.'],
             ['The navigation line goes over houses and mountains', 'Install Road directions and choose <b>Along roads</b> in Go To (section 7). Straight line mode goes directly to the target by design.'],
+            ['Battery monitor not found when pairing', 'Bluetooth must be on and Rimal allowed to use “Nearby devices”. Stand within a few metres of the battery; some monitors only advertise for a while after they wake up — start the engine briefly.'],
+            ['Convoy shows no other cars', 'Every radio must be on the same region (EU_868) and the same private channel, set once in the Meshtastic app. Check “Radio … connected” in the Convoy window and that the other cars are within a few km.'],
             ['Go To still shows a straight line', 'Check Maps → Updates &amp; files: Road directions must be installed and Go To set to Along roads. Over 3 km from the nearest road Rimal uses the straight line.'],
             ['Rimal does not appear in Android Auto', 'Android Auto only shows apps built for it and approved through the Play Store. Rimal runs as a normal app on Android car screens and phones; Android Auto support is a separate project.'],
             ['App update says it cannot install', 'Allow Rimal to install apps when Android asks. If Android says the app is not installed, follow the one-time step in section 2.']], [4.8, 12.0]),
