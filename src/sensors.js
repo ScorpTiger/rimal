@@ -72,7 +72,8 @@ export class Attitude {
       this._update([g.x, g.y, g.z]);
     });
     const orient = (e) => {
-      if (e.absolute && e.alpha != null) this.compass = (360 - e.alpha) % 360;
+      if (e.webkitCompassHeading != null) { this.compass = e.webkitCompassHeading; this.compassAt = Date.now(); }
+      else if (e.absolute && e.alpha != null) { this.compass = (360 - e.alpha) % 360; this.compassAt = Date.now(); }
       if (motion || e.beta == null || e.gamma == null) return;
       // Fallback: up vector from orientation angles (W3C device frame).
       const b = (e.beta * Math.PI) / 180, g = (e.gamma * Math.PI) / 180;

@@ -148,20 +148,21 @@ function buildStyle() {
     fuel: { type: 'geojson', data: empty }, saved: { type: 'geojson', data: empty }, plan: { type: 'geojson', data: empty },
     navroute: { type: 'geojson', data: empty }, navline: { type: 'geojson', data: empty }, current: { type: 'geojson', data: empty },
     pois: { type: 'geojson', data: empty }, wpts: { type: 'geojson', data: empty },
-    convoy: { type: 'geojson', data: empty }, photos: { type: 'geojson', data: empty },
+    convoy: { type: 'geojson', data: empty }, photos: { type: 'geojson', data: empty }, qibla: { type: 'geojson', data: empty },
   });
   const halo = S.mapMode === 'topo' && !S.night ? '#fff' : '#000';
   const txt = S.mapMode === 'topo' && !S.night ? '#1b1208' : '#fff';
   lyr.push(
     { id: 'fuel', type: 'line', source: 'fuel', paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-dasharray': [3, 2] } },
     { id: 'saved-casing', type: 'line', source: 'saved', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#000', 'line-opacity': 0.4, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 4, 16, 9] } },
-    { id: 'saved', type: 'line', source: 'saved', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2.5, 16, 6], 'line-dasharray': ['case', ['==', ['get', 'kind'], 'route'], ['literal', [2, 1]], ['literal', [1, 0]]] } },
+    { id: 'saved', type: 'line', source: 'saved', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2.5, 16, 6], 'line-dasharray': ['case', ['==', ['get', 'kind'], 'route'], ['literal', [2, 1]], ['==', ['get', 'hike'], true], ['literal', [0.01, 2]], ['literal', [1, 0]]] } },
     { id: 'plan-line', type: 'line', source: 'plan', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': '#00e5ff', 'line-width': 4, 'line-dasharray': [2, 1] } },
     { id: 'plan-pts', type: 'circle', source: 'plan', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 8, 'circle-color': '#00e5ff', 'circle-stroke-color': '#000', 'circle-stroke-width': 2 } },
     { id: 'navroute', type: 'line', source: 'navroute', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ff00d4', 'line-opacity': 0.75, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 5, 16, 12] } },
     { id: 'navline', type: 'line', source: 'navline', paint: { 'line-color': '#ff00d4', 'line-width': 3, 'line-dasharray': [2, 2] } },
-    { id: 'current-casing', type: 'line', source: 'current', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 5, 16, 10] } },
-    { id: 'current', type: 'line', source: 'current', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e5000b', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 3, 16, 6] } },
+    { id: 'current-casing', type: 'line', source: 'current', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 5, 16, 10], 'line-opacity': S.activity === 'hike' ? 0 : 1 } },
+    { id: 'current', type: 'line', source: 'current', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': S.activity === 'hike' ? '#ff7a00' : '#e5000b', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, S.activity === 'hike' ? 4 : 3, 16, S.activity === 'hike' ? 8 : 6], ...(S.activity === 'hike' ? { 'line-dasharray': [0.01, 2] } : {}) } },
+    { id: 'qibla', type: 'line', source: 'qibla', paint: { 'line-color': '#1fbf6a', 'line-width': 4, 'line-dasharray': [3, 2] } },
     { id: 'rimal-pois', type: 'circle', source: 'pois', minzoom: 9, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3, 15, 7], 'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } },
     { id: 'rimal-pois-label', type: 'symbol', source: 'pois', minzoom: 12, layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-offset': [0, 1], 'text-anchor': 'top', 'text-optional': true }, paint: { 'text-color': txt, 'text-halo-color': halo, 'text-halo-width': 1.5 } },
     { id: 'wpts-alert', type: 'circle', source: 'wpts', filter: ['>', ['get', 'alert'], 0], paint: { 'circle-radius': 14, 'circle-color': 'rgba(229,72,77,0.25)', 'circle-stroke-color': '#e5484d', 'circle-stroke-width': 2 } },
@@ -219,7 +220,7 @@ const fc = (features) => ({ type: 'FeatureCollection', features });
 const line = (coords, props = {}) => ({ type: 'Feature', properties: props, geometry: { type: 'LineString', coordinates: coords.map((c) => [c[0], c[1]]) } });
 function trackFeature(t) {
   const starts = t.segStarts && t.segStarts.length > 1 ? t.segStarts : null;
-  if (!starts) return line(t.coords, { color: t.color, id: t.id, kind: t.kind || 'trip' });
+  if (!starts) return line(t.coords, { color: t.color, id: t.id, kind: t.kind || 'trip', hike: t.activity === 'hike' });
   const parts = starts.map((s, i) => t.coords.slice(s, starts[i + 1] ?? t.coords.length).map((c) => [c[0], c[1]])).filter((p) => p.length > 1);
   return { type: 'Feature', properties: { color: t.color, id: t.id, kind: t.kind || 'trip' }, geometry: { type: 'MultiLineString', coordinates: parts } };
 }
@@ -428,6 +429,7 @@ function onFix(f) {
     tiles.elevationAt(f.lon, f.lat).then((e) => { state.ground = e; }).catch(() => {});
   }
 
+  if (f.speed > 2 && f.heading != null) state.lastHeading = f.heading;
   recordFix(f);
   convoyTick(f);
   navigate(f);
@@ -450,6 +452,8 @@ const FIELDS = {
   altitude: { label: 'Altitude', v: (f) => fmtAlt(f?.alt, S.units) },
   ground: { label: 'Ground elev', v: () => fmtAlt(state.ground, S.units) },
   trip: { label: 'Trip', v: () => fmtDist(state.rec.dist, S.units) },
+  pace: { label: 'Pace', v: () => { const r = state.rec; if (!r.active || r.dist < 50 || !r.moving) return '—'; const perKm = r.moving / (r.dist / (S.units === 'imperial' ? 1609.34 : 1000)); return `${Math.floor(perKm / 60)}:${String(Math.round(perKm % 60)).padStart(2, '0')} /${S.units === 'imperial' ? 'mi' : 'km'}`; } },
+  qibla: { label: 'Qibla', v: () => (state.fix ? `${Math.round(qiblaBearing([state.fix.lon, state.fix.lat]))}°` : '—') },
   moving: { label: 'Moving time', v: () => fmtDuration(state.rec.moving) },
   avg: { label: 'Avg moving', v: () => `${fmtSpeed(state.rec.moving > 0 ? state.rec.dist / state.rec.moving : null, S.units)} ${speedUnit(S.units)}` },
   max: { label: 'Max speed', v: () => `${fmtSpeed(state.rec.max, S.units)} ${speedUnit(S.units)}` },
@@ -584,11 +588,12 @@ function currentFeatures(r) {
 }
 function recordFix(f) {
   const r = state.rec;
-  if (f.acc > 60) return;
+  const hike = S.activity === 'hike';
+  if (f.acc > (hike ? 40 : 60)) return;
   // Right after the GPS wakes up the first positions can be far off: wait for a decent one.
   if (!state.gpsSettled) { if (f.acc > 50 && (state.goodFixes = 0) === 0) return; if ((state.goodFixes = (state.goodFixes || 0) + 1) < 3) return; state.gpsSettled = true; }
   if (r.autoHold && f.speed < 0.5) r.autoHold = false;
-  if (!r.active && S.autoRecord && !r.autoHold && f.speed > 2.5) startRecording(true);
+  if (!r.active && S.autoRecord && !hike && !r.autoHold && f.speed > 2.5) startRecording(true);
   if (!r.active || r.paused) return;
   const p = [+f.lon.toFixed(7), +f.lat.toFixed(7), f.alt != null ? +f.alt.toFixed(1) : null, f.t];
   const last = r.points[r.points.length - 1];
@@ -599,10 +604,10 @@ function recordFix(f) {
     if (dt > GAP_SECONDS || (d > GAP_METRES && dt > 0 && d / dt > 70)) {
       r.segStarts.push(r.points.length); // new segment: don't draw or count a line across the gap
     } else {
-      if (d < S.minPointDist && dt < 30) return;
-      if (dt > 0 && d / dt > 90) return; // GPS glitch
+      if (d < (hike ? Math.max(3, f.acc / 2) : S.minPointDist) && dt < 30) return;
+      if (dt > 0 && d / dt > (hike ? 12 : 90)) return; // GPS glitch
       r.dist += d;
-      if (f.speed > 0.8 && dt < 120) r.moving += dt;
+      if ((hike ? d / Math.max(dt, 1) > 0.3 : f.speed > 0.8) && dt < 120) r.moving += dt;
       if (p[2] != null && last[2] != null && p[2] > last[2]) r.ascent += p[2] - last[2];
     }
   }
@@ -643,11 +648,11 @@ async function stopRecording(autoName = null) {
     t.end = Date.now();
   } else {
     const d = new Date(r.start || r.points[0][3] || Date.now());
-    const def = `Trip ${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+    const def = `${S.activity === 'hike' ? 'Hike' : 'Trip'} ${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
     const name = autoName != null ? autoName || def : await prompt('Save trip', 'Trip name', def);
     if (name === null) return;
     const endT = r.points.at(-1)[3] || Date.now();
-    t = { id: store.uid(), kind: 'trip', name: name || 'Trip', created: r.start || r.points[0][3] || Date.now(), end: autoName != null ? endT : Date.now(), coords: r.points, segStarts: r.segStarts?.length ? r.segStarts : [0], stats, notes: '', color: TRACK_COLORS[state.tracks.length % TRACK_COLORS.length], visible: true };
+    t = { id: store.uid(), kind: 'trip', activity: S.activity === 'hike' ? 'hike' : 'drive', name: name || (S.activity === 'hike' ? 'Hike' : 'Trip'), created: r.start || r.points[0][3] || Date.now(), end: autoName != null ? endT : Date.now(), coords: r.points, segStarts: r.segStarts?.length ? r.segStarts : [0], stats, notes: '', color: TRACK_COLORS[state.tracks.length % TRACK_COLORS.length], visible: true };
     state.tracks.push(t);
   }
   await store.put('tracks', t);
@@ -1531,7 +1536,10 @@ function toolsSheet() {
     <button data-a="photo"><i>📷</i>Photo here</button>
     <button data-a="readpos"><i>📣</i>Read my position</button>
     <button data-a="about"><i>ⓘ</i>About &amp; privacy</button>
+    <button data-a="qibla"><i>🕋</i>Qibla</button>
+    <button data-a="hike"><i>🥾</i>${S.activity === 'hike' ? 'Back to driving' : 'Hiking mode'}</button>
   </div>`, {
+    qibla: qiblaSheet, hike: () => { closeSheet(); setActivity(S.activity === 'hike' ? 'drive' : 'hike'); },
     batt: batterySheet, convoy: convoySheet, photo: takePhoto, readpos: () => readPosition(true), about: aboutSheet,
     report: reportSheet, flag: flagIssue, act: () => activitySheet(), check: checklistSheet, stars: starsSheet, flog: fuelLogSheet,
     plan: () => startPlan('route'), measure: () => startPlan('measure'), tilt: tiltSheet, wx: weatherSheet, fuel: fuelSheet, sun: sunSheet,
@@ -1747,6 +1755,108 @@ async function sendConvoyText(text) {
   if (!convoy?.deviceId || state.convoyState !== 'connected') return toast('Convoy radio not connected', 4000);
   try { await convoy.sendText(`${S.convoyName ? S.convoyName + ': ' : ''}${text}`); state.convoyMsgs.unshift({ name: 'You', text, at: Date.now() }); if ($('cvMsgs')) $('cvMsgs').innerHTML = convoyMsgsHtml(); act.log('convoy', `message sent: ${text}`); toast('Sent to the convoy'); }
   catch (e) { toast(`Not sent: ${e.message || e}`, 5000); }
+}
+
+
+/* ---------- Hiking mode ---------- */
+let driveFields = null;
+async function setActivity(mode) {
+  if (state.rec.active && state.rec.points.length > 1) {
+    if (!(await confirmBox(`Save the ${S.activity === 'hike' ? 'hike' : 'trip'} you are recording before switching?`))) return;
+    await stopRecording();
+  }
+  setS('activity', mode);
+  if (mode === 'hike') {
+    driveFields = S.fields; setS('driveFields', S.fields);
+    setS('fields', ['trip', 'pace', 'elapsed', 'ascent'].filter((k) => FIELDS[k]).concat(['alt', 'time']).filter((k, i, a) => FIELDS[k] && a.indexOf(k) === i).slice(0, (S.fields || []).length || 4));
+  } else if (S.driveFields) setS('fields', S.driveFields);
+  act.log('rec', `switched to ${mode === 'hike' ? 'hiking' : 'driving'} mode`);
+  document.body.classList.toggle('hiking', mode === 'hike');
+  renderFields(); updateDash();
+  if (map.getLayer('current')) { const h = mode === 'hike'; map.setPaintProperty('current', 'line-color', h ? '#ff7a00' : '#e5000b'); map.setPaintProperty('current', 'line-dasharray', h ? [0.01, 2] : [1, 0]); map.setPaintProperty('current-casing', 'line-opacity', h ? 0 : 1); }
+  if (mode === 'hike') { toast('🥾 Hiking mode — tap ● Record to track your walk as a dotted line', 6000); if (!state.rec.active) startRecording(); }
+  else toast('Driving mode', 3000);
+}
+
+/* ---------- Qibla ---------- */
+const KAABA = [39.826206, 21.422487];
+function qiblaBearing(p) { return bearing(p, KAABA); }
+function greatCircle(a, b, n = 64) {
+  const r = Math.PI / 180, [l1, p1] = [a[0] * r, a[1] * r], [l2, p2] = [b[0] * r, b[1] * r];
+  const d = 2 * Math.asin(Math.sqrt(Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin((l2 - l1) / 2) ** 2));
+  if (d < 1e-9) return [a, b];
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const f = i / n, A = Math.sin((1 - f) * d) / Math.sin(d), B = Math.sin(f * d) / Math.sin(d);
+    const x = A * Math.cos(p1) * Math.cos(l1) + B * Math.cos(p2) * Math.cos(l2), y = A * Math.cos(p1) * Math.sin(l1) + B * Math.cos(p2) * Math.sin(l2), z = A * Math.sin(p1) + B * Math.sin(p2);
+    out.push([Math.atan2(y, x) / r, Math.atan2(z, Math.sqrt(x * x + y * y)) / r]);
+  }
+  return out;
+}
+const isPhone = () => matchMedia('(max-width: 700px), (max-height: 480px)').matches;
+let qiblaTimer = null, qiblaAligned = false, qiblaView = null;
+/** Heading of the top of the screen from the compass, corrected for screen rotation (null if none). */
+function compassHeading() {
+  if (attitude.compass == null || Date.now() - (attitude.compassAt || 0) > 3000) return null;
+  return (attitude.compass + (screen.orientation?.angle || 0) + 360) % 360;
+}
+function qiblaSheet() {
+  const f = state.fix, c = map.getCenter();
+  const here = f ? [f.lon, f.lat] : [c.lng, c.lat];
+  const q = qiblaBearing(here), km = distance(here, KAABA) / 1000;
+  qiblaView ||= isPhone() ? 'flat' : '3d';
+  src('qibla')?.setData(fc([line(greatCircle(here, KAABA))]));
+  act.log('nav', 'qibla opened', { bearing: Math.round(q), view: qiblaView, gps: !!f });
+  openSheet('Qibla', `
+    <div class="seg"><button class="${qiblaView === 'flat' ? 'on' : ''}" data-a="view" data-id="flat">📱 Phone flat (compass)</button><button class="${qiblaView === '3d' ? 'on' : ''}" data-a="view" data-id="3d">🚙 Car (3D)</button></div>
+    <div id="qibla" class="qibla ${qiblaView}"></div>
+    <p class="qtext" id="qText"></p>
+    <p class="note">Qibla is <b>${Math.round(q)}°</b> from true north (${cardinal(q)}) · Makkah ${Math.round(km).toLocaleString()} km${f ? '' : ' · <b>no GPS yet</b> — using the map centre'}. The green dashed line on the map points the way.</p>
+    <p class="note" id="qHint"></p>`, {
+    view: (v) => { qiblaView = v; qiblaSheet(); },
+  });
+  clearInterval(qiblaTimer);
+  const draw = () => {
+    if (!$('qibla')) { clearInterval(qiblaTimer); src('qibla')?.setData(fc([])); return; }
+    const fx = state.fix;
+    const moving = fx && fx.speed > 2 && fx.heading != null;
+    let head = null, how = '';
+    if (qiblaView === 'flat') { head = compassHeading(); how = head == null ? 'nocompass' : 'compass'; }
+    else { head = moving ? fx.heading : compassHeading() ?? state.lastHeading ?? null; how = moving ? 'gps' : head != null ? 'compass' : 'north'; }
+    const rel = head == null ? q : ((q - head) % 360 + 360) % 360;
+    const off = rel > 180 ? rel - 360 : rel;
+    const ok = head != null && Math.abs(off) <= 3;
+    if (ok && !qiblaAligned) { try { navigator.vibrate?.(120); } catch { /* none */ } }
+    qiblaAligned = ok;
+    $('qibla').innerHTML = qiblaView === 'flat' ? qiblaFlatSVG(head ?? 0, q, ok, head == null) : qibla3D(rel, ok, head == null);
+    $('qText').innerHTML = head == null
+      ? (qiblaView === 'flat' ? 'No compass reading — lay the phone flat and move it in a figure-8 to wake the compass.' : `Facing north, qibla is <b>${Math.round(q)}°</b> to the right.`)
+      : ok ? '<b style="color:#1fbf6a">✓ You are facing the qibla</b>' : `Turn <b>${Math.abs(Math.round(off))}° ${off > 0 ? 'right ↻' : 'left ↺'}</b>`;
+    $('qHint').textContent = qiblaView === 'flat'
+      ? 'Hold the phone flat (screen up), away from the car, metal and magnets. If the arrow drifts, move the phone in a figure-8.'
+      : how === 'gps' ? 'Direction measured from your driving direction (GPS).' : how === 'compass' ? 'Direction from the compass — park and stay away from strong magnets.' : 'Drive a few metres in a straight line so Rimal knows which way the car faces.';
+  };
+  draw(); qiblaTimer = setInterval(draw, 150);
+}
+function qiblaFlatSVG(head, q, ok, none) {
+  const ticks = Array.from({ length: 72 }, (_, i) => { const a = i * 5, long = a % 30 === 0; return `<line x1="0" y1="${-118}" x2="0" y2="${long ? -104 : -111}" stroke="currentColor" stroke-width="${long ? 2.5 : 1}" transform="rotate(${a})"/>`; }).join('');
+  const lbl = [['N', 0, '#e5484d'], ['E', 90], ['S', 180], ['W', 270]].map(([t, a, col]) => `<text x="0" y="-86" text-anchor="middle" font-size="18" font-weight="800" fill="${col || 'currentColor'}" transform="rotate(${a})">${t}</text>`).join('');
+  return `<svg viewBox="-130 -130 260 260" class="${ok ? 'ok' : ''}${none ? ' none' : ''}">
+    <circle r="124" fill="none" stroke="${ok ? '#1fbf6a' : 'currentColor'}" stroke-width="${ok ? 6 : 2}" opacity="${ok ? 1 : 0.4}"/>
+    <g transform="rotate(${-head})">${ticks}${lbl}
+      <g transform="rotate(${q})"><line x1="0" y1="0" x2="0" y2="-96" stroke="#1fbf6a" stroke-width="7" stroke-linecap="round"/>
+        <g transform="translate(0,-104)"><rect x="-11" y="-11" width="22" height="22" rx="2" fill="#111" stroke="#d4af37" stroke-width="2.5"/><rect x="-11" y="-5" width="22" height="3.5" fill="#d4af37"/></g></g></g>
+    <path d="M0 -70 L12 -40 L0 -48 L-12 -40 Z" fill="currentColor" opacity="0.85"/><circle r="5" fill="currentColor"/></svg>`;
+}
+function qibla3D(rel, ok, none) {
+  // A 3D arrow on a tilted ground disc: up on screen = the car's (or your) forward direction.
+  const col = ok ? '#1fbf6a' : '#16a35a';
+  return `<div class="q3d"><div class="q3stage"><div class="q3ground">
+      <div class="q3ring"></div><div class="q3fwd">▲ ${none ? 'NORTH' : 'AHEAD'}</div>
+      <div class="q3arrow" style="transform:rotate(${rel}deg)">
+        <div class="q3shaft" style="background:${col}"></div><div class="q3head" style="border-bottom-color:${col}"></div>
+        <div class="q3kaaba"><i></i></div>
+      </div><div class="q3car"></div></div></div></div>`;
 }
 
 /* ---------- Read my position aloud (CB radio, phone) ---------- */
@@ -2042,7 +2152,9 @@ function moreSheet() {
     <button data-a="sos" class="sos"><i>SOS</i>Emergency</button>
     <button data-a="wx"><i>🌡</i>Weather</button>
     <button data-a="tools"><i>⚙</i>Settings &amp; tools</button>
-  </div>`, { back: trackBackSheet, search: () => searchSheet(), maps: () => mapsSheet(), sos: sosSheet, wx: weatherSheet, tools: toolsSheet });
+    <button data-a="qibla"><i>🕋</i>Qibla</button>
+    <button data-a="hike"><i>🥾</i>${S.activity === 'hike' ? 'Back to driving' : 'Hiking mode'}</button>
+  </div>`, { back: trackBackSheet, search: () => searchSheet(), maps: () => mapsSheet(), sos: sosSheet, wx: weatherSheet, tools: toolsSheet, qibla: qiblaSheet, hike: () => { closeSheet(); setActivity(S.activity === 'hike' ? 'drive' : 'hike'); } });
 }
 
 /* ---------- v4: in-app updates of the app itself ---------- */
@@ -2330,7 +2442,7 @@ async function boot() {
   // Keep the map credits folded into the (i) button so they don't cover the map on phones.
   map.once('load', () => document.querySelectorAll('.maplibregl-compact-show').forEach((el) => el.classList.remove('maplibregl-compact-show')));
   updateNoMapHint();
-  window.__rimal = { matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, checkAppUpdate, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
+  window.__rimal = { matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, checkAppUpdate, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, setActivity, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
 
   // Log map errors as readable text (default handler prints "[object Object]" in Android logs).
   let mapErrs = 0;
@@ -2404,6 +2516,7 @@ async function boot() {
   attitude.start();
   $('tilt').hidden = true; // shown once the sensor reports
   await restoreLive();
+  document.body.classList.toggle('hiking', S.activity === 'hike');
   await loadPhotos(); refreshPhotos(); map.once('idle', refreshPhotos);
   setTimeout(() => { if (S.usbGps) startUsbGps(true); if (S.batteryDevice) startBattery(true); if (S.convoyDevice) startConvoy(true); }, 4000);
   if (!S.disclaimerOk && !window.__rimalSkipAbout) setTimeout(aboutSheet, 1500);

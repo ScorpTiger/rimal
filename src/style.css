@@ -308,3 +308,19 @@ body.hidechrome { --tool-w: 0px; }
 .row.svc .mv .btn[disabled] { opacity: .25; }
 #routeOffer { position: absolute; left: 50%; transform: translateX(-50%); top: 62px; z-index: 30; background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; padding: 8px 10px 8px 14px; display: flex; gap: 10px; align-items: center; box-shadow: 0 6px 24px rgba(0,0,0,.4); max-width: calc(100% - 20px); }
 #routeOffer span { font-size: 14px; }
+/* Qibla */
+.qibla { display: flex; justify-content: center; margin: 8px 0; }
+.qibla.flat svg { width: min(78vw, 340px); height: auto; color: var(--fg); }
+.qtext { text-align: center; font-size: 22px; margin: 6px 0; }
+.q3d { position: relative; width: min(92vw, 520px); height: 300px; perspective: 700px; }
+.q3stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.q3ground { position: relative; width: 300px; height: 300px; border-radius: 50%; transform: rotateX(58deg); transform-style: preserve-3d;
+  background: radial-gradient(circle, rgba(31,191,106,.18), rgba(31,191,106,.04) 70%, transparent 71%); }
+.q3ring { position: absolute; inset: 0; border-radius: 50%; border: 3px solid rgba(255,255,255,.35); box-shadow: 0 0 0 10px rgba(255,255,255,.05) inset; }
+.q3fwd { position: absolute; left: 50%; top: -34px; transform: translateX(-50%) rotateX(-58deg); font-weight: 800; letter-spacing: .08em; opacity: .8; white-space: nowrap; }
+.q3arrow { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transition: transform .25s linear; }
+.q3shaft { position: absolute; left: -9px; top: -120px; width: 18px; height: 120px; border-radius: 9px; transform: translateZ(14px); box-shadow: 0 0 0 3px rgba(0,0,0,.35), 0 18px 18px rgba(0,0,0,.45); }
+.q3head { position: absolute; left: -30px; top: -170px; width: 0; height: 0; border-left: 30px solid transparent; border-right: 30px solid transparent; border-bottom: 56px solid #16a35a; transform: translateZ(14px); filter: drop-shadow(0 10px 6px rgba(0,0,0,.5)); }
+.q3kaaba { position: absolute; left: -18px; top: -214px; width: 36px; height: 36px; background: #111; border: 3px solid #d4af37; border-radius: 3px; transform: translateZ(14px); box-shadow: 0 10px 10px rgba(0,0,0,.5); }
+.q3kaaba i { position: absolute; left: 0; right: 0; top: 8px; height: 6px; background: #d4af37; }
+.q3car { position: absolute; left: 50%; top: 50%; width: 30px; height: 50px; margin: -25px 0 0 -15px; border-radius: 10px 10px 6px 6px; background: var(--fg); opacity: .85; box-shadow: 0 0 0 3px rgba(0,0,0,.4); }
