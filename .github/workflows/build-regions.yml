@@ -86,16 +86,16 @@ jobs:
           mv map.pmtiles "$R-map-$date.pmtiles"
 
       - name: Terrain
-        run: python scripts/build_raster_pack.py --kind terrain --out "$R-terrain-$date.pmtiles" --maxzoom 10 --bbox "$BBOX"
+        run: python scripts/build_raster_pack.py --kind terrain --out "$R-terrain-$date.pmtiles" --maxzoom 10 --bbox="$BBOX"
 
       - name: Satellite overview
-        run: python scripts/build_raster_pack.py --kind satellite --out "$R-satellite-$date.pmtiles" --maxzoom 10 --bbox "$BBOX"
+        run: python scripts/build_raster_pack.py --kind satellite --out "$R-satellite-$date.pmtiles" --maxzoom 10 --bbox="$BBOX"
 
       - name: Road directions
         run: |
-          curl -sfL --retry 3 -o src.osm.pbf "$PBF"
+          curl -sfL --retry 6 --retry-delay 30 --retry-all-errors -o src.osm.pbf "$PBF"
           ls -lh src.osm.pbf
-          python scripts/build_routing_pack.py src.osm.pbf "$R-routing-$date.rrt" --bbox "$BBOX"
+          python scripts/build_routing_pack.py src.osm.pbf "$R-routing-$date.rrt" --bbox="$BBOX"
           rm src.osm.pbf
 
       - name: Publish release

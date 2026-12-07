@@ -83,11 +83,11 @@ jobs:
 
       - name: Build terrain pack
         if: steps.want.outputs.go == '1' && matrix.kind == 'terrain'
-        run: python scripts/build_raster_pack.py --kind terrain --out ksa-terrain.pmtiles --maxzoom "$RASTER_MAXZOOM" --bbox "$BBOX"
+        run: python scripts/build_raster_pack.py --kind terrain --out ksa-terrain.pmtiles --maxzoom "$RASTER_MAXZOOM" --bbox="$BBOX"
 
       - name: Build satellite pack
         if: steps.want.outputs.go == '1' && matrix.kind == 'satellite'
-        run: python scripts/build_raster_pack.py --kind satellite --out ksa-satellite.pmtiles --maxzoom "$RASTER_MAXZOOM" --bbox "$BBOX"
+        run: python scripts/build_raster_pack.py --kind satellite --out ksa-satellite.pmtiles --maxzoom "$RASTER_MAXZOOM" --bbox="$BBOX"
 
       - name: Build regional satellite pack (zoom 13)
         if: steps.want.outputs.go == '1' && startsWith(matrix.kind, 'satellite-')
@@ -104,7 +104,7 @@ jobs:
           pip install osmium numpy
           curl -sfL --retry 3 -o gcc.osm.pbf https://download.geofabrik.de/asia/gcc-states-latest.osm.pbf
           ls -lh gcc.osm.pbf
-          python scripts/build_routing_pack.py gcc.osm.pbf ksa-routing.rrt --bbox "$BBOX"
+          python scripts/build_routing_pack.py gcc.osm.pbf ksa-routing.rrt --bbox="$BBOX"
           rm gcc.osm.pbf
 
       - name: Publish release
