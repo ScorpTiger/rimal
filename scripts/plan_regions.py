@@ -41,6 +41,8 @@ def main():
         plan[r['id']] = e
     if missing:
         print('::warning::Not found in the Geofabrik index (skipped): ' + ', '.join(missing))
+        print(f'index has {len(idx["features"])} features, {len(by_path)} with outlines; e.g. ' + ', '.join(sorted(by_path)[:8]))
+        print('sample properties: ' + json.dumps(idx['features'][0]['properties'])[:600])
     json.dump(plan, open(out, 'w'))
     ids = [i for i, e in plan.items() if not e.get('legacy') and (want == 'all' or i in want.split(','))]
     print(f'{len(ids)} regions to build')
