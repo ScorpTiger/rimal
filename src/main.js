@@ -1771,9 +1771,10 @@ function carStyle(dir) {
   const nameKey = S.lang === 'ar' ? 'name:ar' : 'name:en';
   for (const l of layers) {
     const tf = l.layout?.['text-field'];
-    if (tf && /format|is-supported-script|pgf:/.test(JSON.stringify(tf))) l.layout['text-field'] = ['coalesce', ['get', nameKey], ['get', 'name']];
-    // Font folders on the car side have no spaces ("NotoSansRegular").
-    if (l.layout?.['text-font']) l.layout['text-font'] = l.layout['text-font'].map((f) => String(f).replace(/ /g, ''));
+    if (tf && /format|is-supported-script|pgf:/.test(JSON.stringify(tf))) l.layout['text-field'] = ['to-string', ['coalesce', ['get', nameKey], ['get', 'name'], '']];
+    // Font folders on the car side have no spaces ("NotoSansRegular"); some layers pick the font with an expression.
+    const noSpace = (v) => (Array.isArray(v) ? v.map(noSpace) : typeof v === 'string' && v.startsWith('Noto Sans') ? v.replace(/ /g, '') : v);
+    if (l.layout?.['text-font']) l.layout['text-font'] = noSpace(l.layout['text-font']);
   }
   for (const l of layers) if (l.id === 'roads_other') l.paint = { ...l.paint, 'line-color': S.night ? '#a5703f' : '#9a5b22', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, 1.2, 18, 6] };
   // Fonts and map symbols are read straight from the app package (asset://), the map from the car copy.

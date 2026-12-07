@@ -174,7 +174,7 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
             style.addLayer(new LineLayer("rm-track", "rm-track").withProperties(PropertyFactory.lineColor("#e5000b"), PropertyFactory.lineWidth(5f), PropertyFactory.lineCap(Property.LINE_CAP_ROUND)));
             style.addLayer(new LineLayer("rm-qibla", "rm-qibla").withProperties(PropertyFactory.lineColor("#1fbf6a"), PropertyFactory.lineWidth(5f), PropertyFactory.lineDasharray(new Float[] { 3f, 2f })));
             style.addLayer(new CircleLayer("rm-pts", "rm-pts").withProperties(PropertyFactory.circleRadius(9f), PropertyFactory.circleColor(org.maplibre.android.style.expressions.Expression.get("color")), PropertyFactory.circleStrokeColor("#ffffff"), PropertyFactory.circleStrokeWidth(3f)));
-            style.addLayer(new SymbolLayer("rm-pts-label", "rm-pts").withProperties(PropertyFactory.textField(org.maplibre.android.style.expressions.Expression.get("name")), PropertyFactory.textFont(new String[] { "Noto Sans Medium" }), PropertyFactory.textSize(16f), PropertyFactory.textOffset(new Float[] { 0f, 1.4f }), PropertyFactory.textAnchor(Property.TEXT_ANCHOR_TOP), PropertyFactory.textColor("#ffffff"), PropertyFactory.textHaloColor("#000000"), PropertyFactory.textHaloWidth(2f), PropertyFactory.textAllowOverlap(true)));
+            style.addLayer(new SymbolLayer("rm-pts-label", "rm-pts").withProperties(PropertyFactory.textField(org.maplibre.android.style.expressions.Expression.get("name")), PropertyFactory.textFont(new String[] { "NotoSansMedium" }), PropertyFactory.textSize(16f), PropertyFactory.textOffset(new Float[] { 0f, 1.4f }), PropertyFactory.textAnchor(Property.TEXT_ANCHOR_TOP), PropertyFactory.textColor("#ffffff"), PropertyFactory.textHaloColor("#000000"), PropertyFactory.textHaloWidth(2f), PropertyFactory.textAllowOverlap(true)));
             style.addLayer(new CircleLayer("rm-me-halo", "rm-me").withProperties(PropertyFactory.circleRadius(20f), PropertyFactory.circleColor("#1e88ff"), PropertyFactory.circleOpacity(0.25f)));
             style.addLayer(new CircleLayer("rm-me", "rm-me").withProperties(PropertyFactory.circleRadius(10f), PropertyFactory.circleColor("#1e88ff"), PropertyFactory.circleStrokeColor("#ffffff"), PropertyFactory.circleStrokeWidth(4f)));
             onCarState(CarState.get());
@@ -208,7 +208,14 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     public void recenter() { follow = true; onPosition(); }
 
     public void setQibla(boolean on) { if (on != qibla) toggleQibla(); }
-    public String styleInfo() { return (map == null ? "no map" : map.getStyle() == null ? "style loading" : "style ok, layers=" + map.getStyle().getLayers().size() + ", zoom=" + map.getCameraPosition().zoom + ", loaded=" + map.getStyle().isFullyLoaded()) + ", idle=" + idleCount + (lastError.isEmpty() ? "" : ", error=" + lastError); }
+    public String styleInfo() { return (map == null ? "no map" : map.getStyle() == null ? "style loading" : "style ok, layers=" + map.getStyle().getLayers().size() + ", labels=" + labelCount() + ", font=" + new File(carDir(ctx), "fonts/NotoSansRegular/0-255.pbf").length() + ", zoom=" + map.getCameraPosition().zoom + ", loaded=" + map.getStyle().isFullyLoaded()) + ", idle=" + idleCount + (lastError.isEmpty() ? "" : ", error=" + lastError); }
+    private int labelCount() {
+        try {
+            java.util.List<String> ids = new java.util.ArrayList<>();
+            for (org.maplibre.android.style.layers.Layer l : map.getStyle().getLayers()) if (l instanceof SymbolLayer) ids.add(l.getId());
+            return map.queryRenderedFeatures(new android.graphics.RectF(0, 0, mapView.getWidth(), mapView.getHeight()), ids.toArray(new String[0])).size();
+        } catch (Exception e) { return -1; }
+    }
     public boolean toggleQibla() {
         qibla = !qibla;
         if (qiblaView != null) main.execute(() -> { qiblaView.setVisibility(qibla ? View.VISIBLE : View.GONE); updateQibla(); });
