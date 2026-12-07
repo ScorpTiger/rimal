@@ -1,6 +1,6 @@
-# Rimal: Off-Road Navigator for Saudi Arabia (v2)
+# Rimal: Offline Off-Road Navigator
 
-Rimal is an offline-first GPS navigator for Android car head units. Satellite imagery is the default view, maps update themselves whenever the unit is online, and the previous map version is always kept so you have full detail with no signal.
+Rimal is an offline-first GPS navigator for off-road driving and hiking, on Android car head units, phones and tablets. It began in Saudi Arabia and offers map regions for Saudi Arabia, the UAE, Qatar, India, Australia and the United States (`regions/regions.json`). It is not meant for everyday road navigation. Satellite imagery is the default view, maps update themselves whenever the unit is online, and the previous map version is always kept so you have full detail with no signal.
 
 The feature set follows a clean-room study of Garmin Overlander / Tread Overland (`replica/recon.md`, `replica/features.csv`). Garmin's licensed maps and imagery are replaced with open data.
 
@@ -13,12 +13,11 @@ The feature set follows a clean-room study of Garmin Overlander / Tread Overland
 - **Download an area** for full offline detail, choosing the imagery zoom. Downloads resume after an interruption, and **Update** refreshes them later.
 - **Never a blank map.** Where you've zoomed past what's stored, Rimal enlarges the best lower-zoom tile it has.
 - **Imagery sources:**
-  - **Sentinel-2 cloudless (EOX), 10 m.** Free for non-commercial use and covers the whole country. Shows dunes, wadis and escarpments.
-  - **Esri World Imagery, sub-metre.** Shows individual tracks. Esri's terms are yours to follow.
+  - **Sentinel-2 cloudless (EOX), 10 m.** Free for non-commercial use, worldwide. Shows dunes, wadis and escarpments.
   - **Any custom tile URL.**
 
 **Automatic map updates**
-- A cloud job builds four packs on the 1st of every month: street & track map (OpenStreetMap), terrain, country-wide satellite, and places & POIs.
+- Cloud jobs rebuild the packs every month: Saudi Arabia on the 1st (street & track map, terrain, satellite, places & POIs, road directions) and the other regions on the 3rd (street & track map, terrain, satellite overview, road directions).
 - Whenever the unit has internet (Wi-Fi only by default), Rimal checks for new versions, downloads them in the background, verifies them, and switches over.
 - **The previous version is always kept.** If a download is damaged or cut off, the current version stays in use. The newest two versions of each pack stay on the unit.
 

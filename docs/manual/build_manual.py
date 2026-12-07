@@ -57,11 +57,11 @@ class Doc(BaseDocTemplate):
         c.setFillColor(colors.Color(0.12, 0.10, 0.08, alpha=0.55)); c.rect(0, H * 0.36, W, W * 720 / 1280, fill=1, stroke=0)
         c.drawImage(IMG('icon.png'), W / 2 - 2.4 * cm, H * 0.36 + W * 720 / 1280 / 2 - 2.4 * cm, 4.8 * cm, 4.8 * cm, mask='auto')
         c.setFillColor(SAND); c.setFont('Sans-Bold', 40); c.drawCentredString(W / 2, H * 0.27, 'RIMAL')
-        c.setFillColor(colors.white); c.setFont('Sans', 16); c.drawCentredString(W / 2, H * 0.27 - 26, 'Off-Road Navigator for Saudi Arabia')
+        c.setFillColor(colors.white); c.setFont('Sans', 16); c.drawCentredString(W / 2, H * 0.27 - 26, 'Offline Off-Road Navigator')
         c.setFont('Sans-Bold', 20); c.drawCentredString(W / 2, H * 0.17, 'User Manual')
         c.setFont('Sans', 11); c.setFillColor(colors.HexColor('#CFC3B0'))
         c.drawCentredString(W / 2, H * 0.17 - 20, f'Version {VERSION} · Android car screens, phones and tablets')
-        c.drawCentredString(W / 2, 1.8 * cm, 'Rimal means “sands”: the Rub’ al-Khali, the Nafud and the Red Sands')
+        c.drawCentredString(W / 2, 1.8 * cm, 'Rimal means “sands” in Arabic. Born in the Arabian desert, made for off-road driving and hiking.')
         c.restoreState()
     def deco(self, c, d):
         W, H = A4
@@ -114,8 +114,9 @@ st += [P('Contents', ParagraphStyle('ct', parent=h1)), toc, PageBreak()]
 
 # ---------------- 1 welcome
 st += [P('1. Welcome to Rimal', h1),
-       P('Rimal is an off-road navigator built for desert driving in Saudi Arabia. It shows satellite imagery with roads and tracks on top, records every drive, guides you to coordinates or back along your own tracks, and keeps working with <b>no phone signal at all</b> once its maps are installed.'),
-       box('New in version 4', 'Phone layout with five big buttons and a <b>More</b> menu · tap the map to hide the buttons · recording starts only when you tap Record · <b>update the app from inside the app</b> · this manual opens from the app · <b>voice guidance</b> · <b>service checklist</b> · area downloads you can <b>continue</b> after switching the car off · send the activity log through the share menu · ready-made maps are offered only inside Saudi Arabia.'),
+       P('Rimal is an offline navigator for <b>off-road driving and hiking</b>. It began in the deserts of Saudi Arabia and now has offline map regions for several countries (section 3). It shows satellite imagery with roads and tracks on top, records every drive, guides you to coordinates or back along your own tracks, and keeps working with <b>no phone signal at all</b> once its maps are installed.'),
+       box('Made for off-road', 'Rimal is built for tracks, sand, mountains and trails, not for everyday city driving. For daily road navigation with live traffic, use Google Maps, Apple Maps or a similar app.'),
+       box('New in version 4', 'Phone layout with five big buttons and a <b>More</b> menu · tap the map to hide the buttons · recording starts only when you tap Record · <b>update the app from inside the app</b> · this manual opens from the app · <b>voice guidance</b> · <b>service checklist</b> · area downloads you can <b>continue</b> after switching the car off · send the activity log through the share menu · <b>map regions</b> for several countries, chosen by you (nothing downloads on first start) · vehicle and hiking icons in any colour.'),
        P('This manual covers everything in the current version: installing the app and its maps, the main screen, recording trips, navigating, the safety and trip tools, and what to do when something goes wrong.'),
        P('Where Rimal runs', h2),
        tbl([['Device', 'Notes'],
@@ -150,25 +151,30 @@ st += [P('2. Installing the app', h1),
 
 # ---------------- 3 maps
 st += [P('3. Offline maps', h1),
-       P('Rimal uses map <b>packs</b>: single files that hold one kind of map for the whole country (or a region). Each pack is kept on the device and works with no internet.'),
-       P('The packs', h2),
-       tbl([['Pack (file)', 'What it gives you', 'Size'],
-            ['ksa-map.pmtiles', 'Roads, desert tracks, place names. Vector map — sharp at every zoom.', '956 MB'],
-            ['ksa-terrain.pmtiles', 'Elevation: hillshade, contour lines, 3D terrain, ground height.', '240 MB'],
-            ['ksa-poi.json', '62,000 places: fuel, water, camps, mechanics, hospitals, police, towns…', '3 MB'],
-            ['ksa-satellite.pmtiles', 'Country-wide imagery overview (low zoom).', '62 MB'],
-            ['ksa-satellite-nw / ne / sw / se', 'Imagery at zoom 13 (about 17 m per pixel) for each quarter of the Kingdom. NW: Tabuk, Madinah, Hail, Nafud. NE: north Riyadh, Qassim, Eastern Province. SW: Makkah, Asir, Jazan. SE: Red Sands, Empty Quarter.', '640–874 MB each'],
-            ['ksa-routing.rrt (optional)', 'Road directions: the road network for turn-by-turn routes along roads and streets (section 7). Rimal asks before downloading it.', 'about 70 MB'],
-            ['ksa-satellite-alula-…', 'Your own high-detail imagery (zoom 18, about 0.5 m per pixel) made with the laptop tool — see section 3.5.', '~9.5 GB for 50 km']], [4.6, 9.6, 2.6]),
+       P('Rimal uses map <b>packs</b>: single files that each hold one kind of map for a <b>region</b> (a country, a state or a zone). Packs are kept on the device and work with no internet.'),
+       P('What each region contains', h2),
+       tbl([['Pack', 'What it gives you'],
+            ['Street &amp; track map', 'Roads, desert tracks, trails, place names. Vector map — sharp at every zoom.'],
+            ['Terrain', 'Elevation: hillshade, contour lines, 3D terrain, ground height.'],
+            ['Satellite overview', 'Imagery of the whole region at zoom 10. Sharper imagery loads online as you look around and is kept, or download an area (section 3.4).'],
+            ['Road directions', 'The road network for turn-by-turn routes along roads and streets (section 7).']], [4.6, 12.2]),
        Spacer(1, 6),
-       box('Other countries', 'Besides Saudi Arabia, Rimal has map regions for the <b>United Arab Emirates</b>, <b>Qatar</b>, <b>India</b> (six zones: North, South, East, West, Central, North-East), <b>Australia</b> (one per state) and the <b>United States</b> (one per state). Each region holds a street &amp; track map, terrain, a satellite overview (zoom 10) and road directions. Place search (POIs) is Saudi Arabia only. More countries can be added on request.'),
+       tbl([['Country', 'Regions', 'Typical size per region'],
+            ['Saudi Arabia', 'One (the whole Kingdom), with extras below', 'about 1.3 GB, or 4.3 GB with all satellite quarters'],
+            ['United Arab Emirates', 'One', 'about 150 MB'],
+            ['Qatar', 'One', 'about 35 MB'],
+            ['India', 'Six zones: North, South, East, West, Central, North-East', 'a few hundred MB to 2 GB'],
+            ['Australia', 'One per state (New South Wales includes the ACT)', 'a few hundred MB to 2 GB'],
+            ['United States', 'One per state, plus Washington DC', 'a few hundred MB to 2 GB']], [4.0, 6.8, 6.0]),
+       Spacer(1, 6),
+       box('Saudi Arabia extras', '<b>Places &amp; POIs</b> (62,000 places for search: fuel, water, camps, mechanics, hospitals, police, towns) and <b>sharper satellite imagery</b> at zoom 13 (about 17 m per pixel) in four quarters: north-west, north-east, south-west and south-east, 600–850 MB each. Road directions for Saudi Arabia are optional (about 70 MB) and Rimal asks before downloading them. More countries can be added on request.'),
        P('3.1 Choosing your map regions', h2),
        P('On first start Rimal downloads nothing. It shows <b>Choose your offline maps</b>: when it knows where you are, the button says <b>Download</b> and the name of your region (for example <i>Download Texas</i>) with its size. <b>Choose regions</b> (or <b>Maps → Map regions</b>) lists every country and region: tap <b>Download</b> on each one you drive in, or <b>Remove</b> to free the space (trips and waypoints are kept). When several regions are installed, Rimal switches the street map and road directions to the region you are in, by itself.'),
        P('3.1.1 Updates', h2),
-       P('With internet, Rimal keeps the regions you chose up to date by itself. For Saudi Arabia that is about 4.3 GB, except the optional <b>Road directions</b> pack, which it asks about first. Choose when in <b>Maps → Updates &amp; files → Automatic updates</b>: <b>On Wi-Fi</b>, <b>Any connection</b> or <b>Off</b>. A phone hotspot counts as Wi-Fi on most car screens. Tap <b>Check for updates now</b> to start straight away.'),
+       P('With internet, Rimal keeps the regions you chose up to date by itself. New versions are built every month. Choose when in <b>Maps → Updates &amp; files → Automatic updates</b>: <b>On Wi-Fi</b>, <b>Any connection</b> or <b>Off</b>. A phone hotspot counts as Wi-Fi on most car screens. Tap <b>Check for updates now</b> to start straight away.'),
        P('3.2 Installing maps from a USB stick (no internet needed)', h2)] + S([
-       f'On a computer, download the 8 map files from {link(REL, "the Releases page")}. Keep the file names exactly as they are.',
-       'Copy them to a USB stick. Files under 4 GB are fine on any stick; for bigger files (like your AlUla pack) format the stick as <b>exFAT</b> (Mac: Disk Utility → Erase → exFAT).',
+       f'On a computer, open {link(REL, "the Releases page")} and download your region’s files: each region has a release named <i>Rimal maps: &lt;region&gt;</i> (Saudi Arabia: the <i>pack-…</i> releases). Keep the file names exactly as they are.',
+       'Copy them to a USB stick. Files under 4 GB are fine on any stick; for bigger files format the stick as <b>exFAT</b> (Mac: Disk Utility → Erase → exFAT).',
        'Plug the stick into the car screen (or phone with a USB-C stick).',
        'In Rimal: <b>Maps → Updates &amp; files → Import map files from USB</b> (or <b>Import from USB / more</b> on the “Choose your offline maps” card).',
        'Select all the files at once and wait for “Import finished”. You can then remove the stick — the maps are copied into the app.']) + [
@@ -184,17 +190,9 @@ st += [P('3. Offline maps', h1),
               'Tap <b>Use the map</b> to close the download window: the download carries on and its progress shows on the left (tap it to open the window again).',
               'If the car is switched off, Rimal is closed or the internet drops part-way, the download <b>continues by itself</b> the next time Rimal is open with internet — already-downloaded tiles are skipped. You can also tap <b>▶ Continue</b> in the list. Only <b>Stop download</b> stops it for good.']) + [
        img(IMG('car-area-continue.jpg'), 11, 'An interrupted area with the Continue button.'),
-       P('The satellite imagery (Sentinel-2) stops at zoom 14 (10 m per pixel): dunes, wadis and escarpments are clear; single tracks are not. A <i>Custom URL</i> source you are licensed to use offline can go deeper.', small),
-       P('3.5 High-detail imagery around home (MacBook tool)', h2),
-       P('For a whole circle at zoom 18, use the laptop tool <b>rimal-area-pack.py</b>. It downloads the imagery on your Mac and packs it into one file for USB.'),
-       P('cd ~/Downloads<br/>caffeinate -i python3 rimal-area-pack.py --center LAT,LON --radius 50 --maxzoom 18', code),
-       tbl([['Radius at zoom 18', 'Tiles', 'File size', 'Download time'], ['25 km', '140,000', '~2.4 GB', '~1 hour'], ['50 km', '560,000', '~9.5 GB', 'a few hours'], ['70 km', '1.1 million', '~19 GB', 'overnight'], ['100 km', '2.2 million', '35–45 GB', 'too large for a car screen']], [4.2, 3.6, 3.6, 5.4]),
-       Spacer(1, 6)] + B([
-       'If it stops (Wi-Fi drop, lid closed, Ctrl+C), run the same command again — it continues where it stopped.',
-       'If the Mac asks to install “command line developer tools”, click Install and run the command again.',
-       'The result, <i>ksa-satellite-alula-DATE.pmtiles</i>, is imported like any other pack (section 3.2). Close to home you get zoom 18; further out Rimal uses the country imagery.']) + [
-       P('3.6 Storage', h2),
-       P('All country packs need about 4.3 GB plus room for one update (another ~1–2 GB while a new version downloads). A 50 km zoom-18 pack adds ~9.5 GB. A 64 GB car screen has room for all of this; check free space in Android Settings → Storage.'),
+       P('The satellite imagery (Sentinel-2) stops at zoom 14 (10 m per pixel): dunes, valleys and escarpments are clear; single tracks are not. A <i>Custom URL</i> source you are licensed to use offline can go deeper.', small),
+       P('3.5 Storage', h2),
+       P('Each region needs its own size (table above) plus room for one update (about the size of its largest file while a new version downloads). Downloaded areas add to this. Check free space in Android Settings → Storage, and remove regions you no longer need in <b>Maps → Map regions</b>.'),
        PageBreak()]
 
 # ---------------- 4 main screen
@@ -294,7 +292,7 @@ st += [P('7. Navigating', h1),
        ] + B(['<b>Along roads</b> (needs the optional <b>Road directions</b> pack): Rimal works out the quickest way along roads, streets and, unless you tick <b>Avoid desert tracks</b>, mapped tracks — like a car sat-nav. The bar shows the next turn (for example “↱ 300 m · Turn right onto King Fahd Road”), and with voice guidance on it is spoken ahead of each turn and roundabout (“take the second exit”), and on highways it tells you which side to exit and when to merge. If you leave the route, Rimal works out a new one after a few seconds. If the target is off the road, the route ends at the nearest road and the last part is a straight line: “Leave the road and continue 400 m off-road”.',
               '<b>Straight line</b>: the magenta line points <b>directly</b> at the target, the way off-road GPS units do. Use it in open desert. It is also used when the Road directions pack is not installed, or when you are more than 3 km from any road.']) + [
        img(UI + 'routing-offer.jpg', 11, 'The question Rimal asks before downloading road directions.'),
-       box('Installing Road directions', 'The road network for the whole Kingdom is an extra <b>about 70 MB</b> download, so Rimal asks first: when it is online it shows <b>“New: road directions — optional … download”</b>. Tap <b>Choose…</b> → <b>Download road directions</b> or <b>Not now</b>. Change your mind any time in <b>Maps → Updates &amp; files</b>: the <b>Road directions</b> switch downloads it, and switching it off removes the file and frees the space. You can also copy <b>ksa-routing-….rrt</b> from the Releases page to USB and import it like the other packs. It is updated monthly with the other packs.'),
+       box('Installing Road directions', 'Outside Saudi Arabia, road directions come with each region. In Saudi Arabia they are an extra <b>about 70 MB</b> download, so Rimal asks first: when it is online it shows <b>“New: road directions — optional … download”</b>. Tap <b>Choose…</b> → <b>Download road directions</b> or <b>Not now</b>. Change your mind any time in <b>Maps → Updates &amp; files</b>: the <b>Road directions</b> switch downloads it, and switching it off removes the file and frees the space. You can also copy <b>ksa-routing-….rrt</b> from the Releases page to USB and import it like the other packs. It is updated monthly with the other packs.'),
        P('While navigating', h2),
        P('A bar at the top shows the target, <b>distance</b>, <b>bearing</b> (and compass direction), <b>ETA</b> and, on routes, how far <b>off track</b> you are. A magenta line leads from your car to the target. Tap ✕ to stop.'),
        ] + B(['<b>Arrival</b>: a beep and message when you are within the arrival radius (Settings: 25–250 m).',
@@ -306,7 +304,7 @@ st += [P('7. Navigating', h1),
        P('Route planner and measuring', h2),
        P('<b>Settings &amp; tools → Route planner</b>: tap points on the map to build a route (shows each leg and the total), <b>Undo</b> the last point, <b>Save</b> it to Routes, or <b>Go</b> to follow it now. <b>Measure</b> works the same way for checking distances.'),
        P('Search', h2),
-       side(UI + 'search.jpg', 8.2, B(['Search towns, places and fuel stations by name (English or Arabic), or type coordinates.',
+       side(UI + 'search.jpg', 8.2, B(['Search towns, places and fuel stations by name (English or Arabic), or type coordinates. Place search uses the Saudi places pack; in other regions, search by coordinates.',
                                        'Tap a category for the <b>nearest</b> fuel, water/wells, camping, mechanics/tyres, hospitals, police, food/shops, mosques, towns or sights — all from the offline places pack.',
                                        '“Show POIs on the map” draws them as coloured dots.'])),
        PageBreak()]
@@ -317,7 +315,7 @@ st += [P('8. Safety tools', h1),
        img(UI + 'tools.jpg', 11, 'Settings & tools.'),
        P('Emergency (SOS)', h2),
        side(UI + 'sos.jpg', 8.2, B(['Your position in large text in three formats, altitude, accuracy, and the direction and distance to the nearest town — ready to read to an operator.',
-                                    'Buttons: call <b>911</b>, <b>Red Crescent 997</b>, <b>Send location by SMS</b> (works with very weak signal), <b>Save this spot</b>, and <b>Read my position aloud</b> for a CB radio or phone call.'])),
+                                    'Buttons: call the <b>emergency numbers for the country you are in</b> (for example 911 and Red Crescent 997 in Saudi Arabia, 999 and 998 in the UAE, 112 in India, 000 in Australia), <b>Send location by SMS</b> (works with very weak signal), <b>Save this spot</b>, and <b>Read my position aloud</b> for a CB radio or phone call.'])),
        P('Weather and heat', h2)] + B([
        'Current temperature, sky, wind, gusts and visibility, and the next days. Fetched whenever the unit is online and <b>kept for offline use</b> (the age is shown).',
        'Strong gusts (over 50 km/h) show a blowing-sand warning.',
@@ -348,7 +346,7 @@ st += [P('9. Trip tools', h1),
                                           '<b>Water calculator</b>: people × days → litres to carry (5 L per person per day, 8 L in heat, plus a spare day).',
                                           'Add your own items; <b>Untick all</b> before each new trip.'])),
        P('Service checklist', h2),
-       side(IMG('phone-service.jpg'), 4.6, B(['Routine maintenance for your Land Cruiser: engine oil, filters, tyres, alignment, brakes, coolant, gearbox, transfer case, differentials, propeller-shaft grease, plugs, belts, battery, wipers, AC.',
+       side(IMG('phone-service.jpg'), 4.6, B(['Routine maintenance for your vehicle: engine oil, filters, tyres, alignment, brakes, coolant, gearbox, transfer case, differentials, propeller-shaft grease, plugs, belts, battery, wipers, AC.',
                                         'Enter the car’s odometer once; Rimal adds the distance you drive with it. Correct it from the dashboard now and then.',
                                         'Tap <b>✓ Done</b> after a service. Items show km and months left, turn amber when due soon and red when overdue, and the most urgent come first.',
                                         'Tap ✎ to set intervals from your service book (the defaults are typical), or add your own items.',
@@ -385,8 +383,8 @@ st += [P('10. Importing, exporting and backups', h1),
        P('Backup and restore', h2),
        P('<b>Settings &amp; tools → Backup</b>:'),
        ] + B(['<b>Save data backup</b>: one small file with all trips, routes, waypoints, settings, the <b>fuel log</b>, the <b>service checklist</b> and the trip checklist, saved in Documents/Rimal. <b>Restore from file</b> brings it back on this or another device; restoring merges, nothing is deleted.',
-              '<b>Downloaded areas → Save as map file</b>: saves a zoom 15–18 area as a .pmtiles map file in Documents/Rimal. It survives an uninstall and can be copied to a USB stick and imported on the car screen (Maps → Updates &amp; files → Import) — download on the phone over good Wi-Fi, then move it to the car.',
-              'The big Saudi map packs are not copied again — keep them on your USB stick.']) + [
+              '<b>Downloaded areas → Save as map file</b>: saves a downloaded area as a .pmtiles map file in Documents/Rimal. It survives an uninstall and can be copied to a USB stick and imported on the car screen (Maps → Updates &amp; files → Import) — download on the phone over good Wi-Fi, then move it to the car.',
+              'The big map packs are not copied again — download them again in Maps → Map regions, or keep them on a USB stick.']) + [
        P('Sharing with friends', h2),
        P('Friends install the same APK and map files — nothing needs to be made separately. Each device has its own trips and settings; share trips as GPX files. In <b>Settings</b> each person picks their own vehicle and colour for driving (Land Cruiser, full-size 4x4, short 4x4, pickup, overland van, buggy, quad, dirt bike, arrow or dot) and their own icon for hiking (man, woman, dog, cat, horse, arrow or dot).'),
        PageBreak()]
@@ -419,14 +417,14 @@ st += [P('12. Car gadgets, convoy, qibla, hiking and Android Auto', h1),
             'Add the <b>Aux battery</b> field to the dashboard (tap any data box) to see the voltage while driving.'])),
        box('About the charge %', 'It is estimated from voltage, so it is only accurate when the battery has rested for a while with nothing charging or running. While driving or with the fridge on, watch the voltage instead.'),
        P('Convoy — see the other cars without phone signal', h2),
-       side(UI + 'convoy.jpg', 8.2, B(['Each car needs a small <b>Meshtastic LoRa radio</b> (for example SenseCAP T1000-E or a Heltec V3 board) — <b>868 MHz version</b>.',
-            'Once, in the free Meshtastic phone app: set each radio’s region to <b>EU_868</b> and give all radios the same <b>private channel</b> name and key.',
+       side(UI + 'convoy.jpg', 8.2, B(['Each car needs a small <b>Meshtastic LoRa radio</b> (for example SenseCAP T1000-E or a Heltec V3 board) — the version for <b>your country’s licence-free band</b>: 868 MHz for Saudi Arabia, the UAE, Qatar and Europe, 865 MHz for India, 915 MHz for the USA and Australia.',
+            'Once, in the free Meshtastic phone app: set each radio’s region (<b>EU_868</b> in the Gulf, <b>IN</b> in India, <b>US</b> in the USA, <b>ANZ</b> in Australia) and give all radios the same <b>private channel</b> name and key.',
             'In Rimal: <b>Settings &amp; tools → Convoy → + Pair radio</b>. Enter this car’s name. Rimal connects to the radio by Bluetooth and reconnects by itself at start-up.',
             'Every 30 seconds Rimal sends your position through the radio. The other cars appear on the map as <b>blue dots with names</b>; a car not heard for 10 minutes turns grey.',
             'The list shows each car’s distance, direction, speed and when it was last heard. <b>Go to</b> navigates to it.',
             '<b>Quick messages</b>: Stuck — need help, Stopping, Wait for me, All OK, Fuel stop, Puncture, Turning back, or your own text. Incoming messages pop up and are read aloud.'])),
        img(UI + 'convoy-map.jpg', 13, 'Two cars of the convoy on the map; the dashboard shows the aux battery voltage and how many cars are heard.'),
-       box('Range and rules', 'Range is a few kilometres in open desert and more from high ground; every radio also relays for the others. Rimal uses the 866–869 MHz band, which Saudi Arabia allows licence-free for low-power devices. Buy radios locally where possible. Cars running plain Meshtastic (without Rimal) also appear, labelled “(Meshtastic)”, but their position may be rounded.'),
+       box('Range and rules', 'Range is a few kilometres in open desert and more from high ground; every radio also relays for the others. The radio, not Rimal, sends on the band you set; use the band allowed licence-free where you drive (in Saudi Arabia 866–869 MHz for low-power devices) and check local rules elsewhere. Buy radios locally where possible. Cars running plain Meshtastic (without Rimal) also appear, labelled “(Meshtastic)”, but their position may be rounded.'),
        P('Read my position aloud (CB radio)', h2)] + B([
        '<b>Settings &amp; tools → Read my position</b>, or the button in <b>Emergency</b>: Rimal speaks your coordinates slowly, digit by digit, plus the nearest town and your CB channel — hold your CB microphone near the speaker or read along.',
        'Set the convoy’s <b>CB channel</b> in the Convoy window; it is added to the read-out.']) + [
@@ -494,7 +492,7 @@ st += [P('14. Troubleshooting', h1),
             ['Map is blank', 'Install the maps (section 3). With no maps and no internet there is nothing to draw. If the screen says “Web engine too old”, update Android System WebView or Chrome from the Play Store.'],
             ['App is slow to start or move', 'Keep Lite mode on, turn off 3D and contours, and close other apps. The first start after installing maps is the slowest. Send a test report so the start-up timings can be checked.'],
             ['Maps did not download by themselves', 'Maps → Updates & files: set Automatic updates to <b>Any connection</b> (some car screens do not report a hotspot as Wi-Fi), then Check for updates now. Or install by USB.'],
-            ['Imagery blurry when zoomed in', 'The country imagery is zoom 13. Download areas in more detail or make a zoom-18 pack (sections 3.4 and 3.5).'],
+            ['Imagery blurry when zoomed in', 'The region imagery is an overview (zoom 10; zoom 13 in Saudi Arabia). Look around online to keep sharper tiles, or download an area in more detail (section 3.4).'],
             ['Import says the file is not a map', 'Use .pmtiles or .json map files. Keep the original file names. Files from other apps (MBTiles) must be converted first.'],
             ['“App not installed” when updating', 'See section 2 — uninstall the old version once (after making a backup).'],
             ['Pitch & roll gauges missing', 'The car screen has no motion sensor. They work on phones and tablets.'],

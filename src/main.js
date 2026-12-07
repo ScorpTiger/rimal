@@ -1301,8 +1301,8 @@ function backupSheet() {
     <h3>Your data</h3>
     <p class="note">One small file with all trips, routes, waypoints, settings, the <b>fuel log</b>, the <b>service checklist</b> and the trip checklist. Saved in <b>Documents/Rimal</b>, so it survives an uninstall. Restore it here on this or another unit.</p>
     <div class="btns"><button class="primary" data-a="b">💾 Save data backup</button><button class="btn" data-a="r">Restore from file</button></div>
-    <h3>Downloaded areas (zoom 15–18 imagery)</h3>
-    <p class="note">Save an area as a map file in Documents/Rimal. It survives an uninstall, and you can copy it to a USB stick and import it on the car screen like the other map files (Maps → Updates &amp; files → Import). The big Saudi map packs are already on your USB stick, so they are not copied again.</p>
+    <h3>Downloaded areas</h3>
+    <p class="note">Save an area as a map file in Documents/Rimal. It survives an uninstall, and you can copy it to a USB stick and import it on the car screen like the other map files (Maps → Updates &amp; files → Import). The big region map packs download again from Maps → Map regions, so they are not copied again.</p>
     ${areas.length ? areas.map((a) => `<div class="row"><div class="grow"><div class="title">${esc(a.name)}</div><div class="sub">up to zoom ${a.maxZoom} · ${(a.tiles || a.done || 0).toLocaleString()} tiles · ${gb(a.bytes)}</div></div><button class="btn sm" data-a="xa" data-id="${a.id}">⤓ Save as map file</button></div>`).join('') : '<div class="empty">No downloaded areas yet.</div>'}
     <div class="progress" id="xProg" hidden><div></div></div><p id="xTxt" class="note"></p>`, {
     b: backup, r: () => pickFile('.json,application/json', importFiles, false),
@@ -1637,16 +1637,32 @@ function sunSheet() {
     <label class="toggle"><span>Warn me 45 min before sunset</span><input type="checkbox" id="sunW" ${S.sunsetWarn ? 'checked' : ''}></label>`);
   $('sunW').onchange = (e) => setS('sunsetWarn', e.target.checked);
 }
+// Emergency numbers by country (from the map region you are in). 112 works from mobile phones in most countries.
+const EMERGENCY = {
+  'Saudi Arabia': [['911', 'Emergency 911'], ['997', 'Red Crescent 997']],
+  'United Arab Emirates': [['999', 'Police 999'], ['998', 'Ambulance 998']],
+  Qatar: [['999', 'Emergency 999']],
+  India: [['112', 'Emergency 112'], ['108', 'Ambulance 108']],
+  'United States': [['911', 'Emergency 911']],
+  Australia: [['000', 'Emergency 000'], ['112', 'Mobile 112']],
+};
+function emergencyNumbers() {
+  const f = state.fix;
+  const r = f && state.index ? packs.regionAt(state.index, f.lon, f.lat) : null;
+  if (r?.country && r.country !== S.lastCountry) setS('lastCountry', r.country);
+  return EMERGENCY[r?.country || S.lastCountry] || [['112', 'Emergency 112']];
+}
 function sosSheet() {
   const f = state.fix;
-  if (!f) return openSheet('Emergency', '<p class="warnbox">No GPS fix yet. Move to open sky.</p><p>Saudi emergency: <b>911</b> · Red Crescent <b>997</b></p>');
+  const nums = emergencyNumbers();
+  if (!f) return openSheet('Emergency', `<p class="warnbox">No GPS fix yet. Move to open sky.</p><div class="btns">${nums.map(([n, l], i) => `<a class="${i ? 'btn' : 'primary'} btnlink" href="tel:${n}">📞 ${l}</a>`).join('')}</div>`);
   const town = nearest([f.lon, f.lat], 'place', 1)[0];
   const text = `EMERGENCY - my location: ${fmtCoord(f.lon, f.lat, 'dd')} (${fmtCoord(f.lon, f.lat, 'dms')}). https://maps.google.com/?q=${f.lat.toFixed(6)},${f.lon.toFixed(6)}${town ? ` ~${fmtDist(town[0])} ${cardinal(bearing(town[1], [f.lon, f.lat]))} of ${town[1][3] || town[1][4]}` : ''}`;
   openSheet('Emergency', `
     <div class="sosbox"><div class="big2">${fmtCoord(f.lon, f.lat, 'dd')}</div><div>${fmtCoord(f.lon, f.lat, 'dms')}</div><div>${fmtCoord(f.lon, f.lat, 'utm')}</div>
     <div>Altitude ${fmtAlt(f.alt ?? state.ground, S.units)} · accuracy ±${fmtDist(f.acc)}</div>
     ${town ? `<div>${fmtDist(town[0], S.units)} ${cardinal(bearing(town[1], [f.lon, f.lat]))} of <b>${esc(town[1][3] || town[1][4])}</b></div>` : ''}</div>
-    <div class="btns"><a class="primary btnlink" href="tel:911">📞 911</a><a class="btn btnlink" href="tel:997">Red Crescent 997</a><a class="btn btnlink" href="sms:?body=${encodeURIComponent(text)}">✉ Send location by SMS</a><button class="btn" data-a="wp">⚑ Save this spot</button></div>
+    <div class="btns">${nums.map(([n, l], i) => `<a class="${i ? 'btn' : 'primary'} btnlink" href="tel:${n}">📞 ${l}</a>`).join('')}<a class="btn btnlink" href="sms:?body=${encodeURIComponent(text)}">✉ Send location by SMS</a><button class="btn" data-a="wp">⚑ Save this spot</button></div>
     <div class="btns"><button class="btn" data-a="read">📣 Read my position aloud (for CB / phone)</button></div>
     <p class="note">Read the coordinates to the operator. SMS works with very weak signal — try it even with one bar.</p>`, {
     wp: () => addWaypoint(f.lon, f.lat, f.alt, 'Emergency position'),
@@ -2426,7 +2442,7 @@ const SERVICE_DEFAULTS = [
   ['Grease propeller shafts', 10000, 6, ''],
   ['Spark plugs', 100000, 72, ''],
   ['Drive belts check', 40000, 24, ''],
-  ['Battery check', 0, 12, 'Heat kills batteries in KSA'],
+  ['Battery check', 0, 12, 'Heat kills batteries in hot climates'],
   ['Wiper blades', 0, 12, ''],
   ['AC service', 0, 24, ''],
 ].map(([name, km, months, note], i) => ({ id: 'svc' + i, name, km, months, note, lastKm: null, lastDate: null }));
@@ -2640,7 +2656,7 @@ async function boot() {
   // Keep the map credits folded into the (i) button so they don't cover the map on phones.
   map.once('load', () => document.querySelectorAll('.maplibregl-compact-show').forEach((el) => el.classList.remove('maplibregl-compact-show')));
   updateNoMapHint();
-  window.__rimal = { matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, checkAppUpdate, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
+  window.__rimal = { matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, checkAppUpdate, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, sosSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
 
   // Log map errors as readable text (default handler prints "[object Object]" in Android logs).
   let mapErrs = 0;
