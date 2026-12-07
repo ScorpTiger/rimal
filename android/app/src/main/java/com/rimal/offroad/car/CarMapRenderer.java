@@ -97,15 +97,15 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     /** Copy the map fonts and symbols out of the app once, so the native map can read them as files. */
     public static void prepareAssetsPublic(Context c) { prepareAssets(c); }
     static synchronized void prepareAssets(Context c) {
-        if (true) return; // fonts and sprites now load from asset:// directly
-        File done = new File(carDir(c), "assets2.ok");
+        // Symbols load from asset:// directly. Fonts are copied to plain folder names without spaces
+        // ("Noto Sans Regular" -> "NotoSansRegular"), because the native map engine cannot open a
+        // font folder whose name has spaces.
+        File done = new File(carDir(c), "fonts3.ok");
         if (done.exists()) return;
         try {
-            // MapLibre Native asks for "{fontstack}" URL-encoded ("Noto%20Sans%20Regular"), so name the folders that way.
             String[] stacks = c.getAssets().list("public/assets/fonts");
             for (String st : stacks == null ? new String[0] : stacks)
-                copyAssetDir(c.getAssets(), "public/assets/fonts/" + st, new File(new File(carDir(c), "fonts"), st.replace(" ", "%20").replace(",", "%2C")));
-            copyAssetDir(c.getAssets(), "public/assets/sprites", new File(carDir(c), "sprites"));
+                copyAssetDir(c.getAssets(), "public/assets/fonts/" + st, new File(new File(carDir(c), "fonts"), st.replace(" ", "")));
             done.createNewFile();
         } catch (Exception e) { Log.w(TAG, "asset copy failed", e); }
     }

@@ -1772,10 +1772,12 @@ function carStyle(dir) {
   for (const l of layers) {
     const tf = l.layout?.['text-field'];
     if (tf && /format|is-supported-script|pgf:/.test(JSON.stringify(tf))) l.layout['text-field'] = ['coalesce', ['get', nameKey], ['get', 'name']];
+    // Font folders on the car side have no spaces ("NotoSansRegular").
+    if (l.layout?.['text-font']) l.layout['text-font'] = l.layout['text-font'].map((f) => String(f).replace(/ /g, ''));
   }
   for (const l of layers) if (l.id === 'roads_other') l.paint = { ...l.paint, 'line-color': S.night ? '#a5703f' : '#9a5b22', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, 1.2, 18, 6] };
   // Fonts and map symbols are read straight from the app package (asset://), the map from the car copy.
-  return { version: 8, glyphs: 'asset://public/assets/fonts/{fontstack}/{range}.pbf', sprite: `asset://public/assets/sprites/${theme}`, sources: { protomaps: { type: 'vector', url: `pmtiles://file://${dir}/ksa-map.pmtiles` } }, layers };
+  return { version: 8, glyphs: `file://${dir}/fonts/{fontstack}/{range}.pbf`, sprite: `asset://public/assets/sprites/${theme}`, sources: { protomaps: { type: 'vector', url: `pmtiles://file://${dir}/ksa-map.pmtiles` } }, layers };
 }
 async function carSync() {
   if (!native.isNative) return;
