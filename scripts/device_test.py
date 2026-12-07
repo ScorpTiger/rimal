@@ -214,7 +214,7 @@ if True:
 
         @step('Android Auto: 3D qibla arrow on the car map (AlUla)')
         def _():
-            ev("window.Capacitor.Plugins.RimalNative.carUpdate({json: JSON.stringify({route: [[37.917,26.617],[37.93,26.63],[37.95,26.64]], points: [{lon:37.925,lat:26.62,name:'Camp',color:'#e8a33d'}], nav: {active: true, cue: 'Turn right onto King Fahd Road', dist: 300, type: 'right', angle: 90}})})")
+            ev("window.__rimal.native.carUpdate = () => Promise.resolve(); window.Capacitor.Plugins.RimalNative.carUpdate({json: JSON.stringify({route: [[37.917,26.617],[37.93,26.63],[37.95,26.64]], points: [{lon:37.925,lat:26.62,name:'Camp',color:'#e8a33d'}], nav: {active: true, cue: 'Turn right onto King Fahd Road', dist: 300, type: 'right', angle: 90}})})")
             r = car_png('car-qibla', {'w': 800, 'h': 480, 'lon': 37.917, 'lat': 26.617, 'qibla': True})
             return (bool(r) and r.get('bytes', 0) > 20000, r)
 
