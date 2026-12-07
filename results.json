@@ -1,0 +1,38 @@
+[
+ {
+  "test": "App starts natively (Capacitor, engine check)",
+  "ok": true,
+  "detail": "{'native': True, 'engine': True, 'ua': 'Chrome/113.0.5672.136', 'opfs': True, 'repo': 'ScorpTiger/rimal'}",
+  "t": 19
+ },
+ {
+  "test": "v4: native helpers \u2014 app version/signing, voice engine, app-update check, phone layout",
+  "ok": true,
+  "detail": "{'appInfo': {'versionName': '4.0.30', 'versionCode': 130, 'certSha256': 'fbb978b63a9f5d85cb6ac0e305831cf6bf45165d010975a46e4c2f0b9362fcf3', 'canInstall': False}, 'voice': {'languageOk': True}, 'update': {'name': '4.0.64', 'code': 164, 'newer': True, 'sameKey': False}, 'recordingOnStart': False}",
+  "t": 22
+ },
+ {
+  "test": "Downloads work on this Android version (manual PDF, app APK, places pack) \u2014 the Android 10 bug",
+  "ok": true,
+  "detail": "{'manual': {'ok': True, 'path': 'file:///data/user/0/com.rimal.offroad/cache/m.pdf', 'progress': 100}, 'apk': {'ok': True, 'path': 'file:///data/user/0/com.rimal.offroad/cache/a.apk', 'progress': 100}}",
+  "t": 48
+ },
+ {
+  "test": "Android Auto: street map downloaded and kept for the car (native copy)",
+  "ok": true,
+  "detail": "{'connected': False, 'mapBytes': 956748150, 'dir': '/data/user/0/com.rimal.offroad/files/car'}",
+  "t": 1021
+ },
+ {
+  "test": "Android Auto: car map renders offline from the native copy (Riyadh)",
+  "ok": true,
+  "detail": "{'waitMs': 6704, 'info': 'style ok, layers=79, labels=79, font=76044, zoom=15.0, loaded=true, idle=1', 'path': '/data/user/0/com.rimal.offroad/cache/car-test.png', 'bytes': 352235, 'log': ['12-07 14:52:01.903   523  2385 I DisplayDeviceRepository: Display device added: DisplayDeviceInfo{\"RimalCarMap\": uniqueId=\"virtual:com.rimal.offroad,10192,RimalCarMap,0\", 800 x 480, modeId 2, renderFrameRate 60.0, defaultModeId 2, supportedModes [{id=2, width=800, height=480, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities null, allmSupport",
+  "t": 1038
+ },
+ {
+  "test": "Android Auto: 3D qibla arrow on the car map (AlUla)",
+  "ok": true,
+  "detail": "{'waitMs': 2021, 'info': 'style ok, layers=79, labels=7, font=76044, zoom=15.0, loaded=true, idle=1', 'path': '/data/user/0/com.rimal.offroad/cache/car-test.png', 'bytes': 132634, 'log': ['12-07 14:52:01.991  2962  6644 I Mbgl-EGLConfigChooser: In emulator: false', '12-07 14:52:02.143  2962  6646 I Mbgl    : {RenderThread 11}[General]: GPU Identifier: Android Emulator OpenGL ES Translator (Google SwiftShader)', '12-07 14:52:02.145  2962  2962 V Mbgl-ConnectivityReceiver: connected - true', '12-07 14:52:04.171  2962  6646 W Mbgl    : {Worker 2}[General]: Invalid geometry in line layer', '12-07 ",
+  "t": 1047
+ }
+]
