@@ -175,7 +175,7 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     @Override public void onScroll(float dx, float dy) {
         if (map == null) return;
         follow = false;
-        map.moveCamera(CameraUpdateFactory.scrollBy(dx, dy));
+        map.scrollBy(-dx, -dy);
     }
     @Override public void onScale(float fx, float fy, float factor) {
         if (map == null) return;
