@@ -181,6 +181,43 @@ if True:
         ok = r and all(v.get('ok') for v in r.values())
         return (ok, r)
 
+    if os.environ.get('QUICK') == 'car':
+        @step('Android Auto: street map downloaded and kept for the car (native copy)')
+        def _():
+            ev("__rimal.setS('carMap', true); __rimal.setS('packSkip',['satellite','satellite-nw','satellite-ne','satellite-sw','satellite-se','terrain','routing']); __rimal.setS('autoUpdate','any'); window.__upd = __rimal.checkUpdates(true)")
+            time.sleep(5); last = ''; end = time.time() + 40 * 60
+            while time.time() < end:
+                time.sleep(15)
+                st = ev("({busy: __rimal.state.update.busy, msg: __rimal.state.update.msg})")
+                if st['msg'] != last: print('   ', st['msg'], flush=True); last = st['msg']
+                if not st['busy']: break
+            time.sleep(6)
+            info = ev("(async()=>await __rimal.native.carStatus())()")
+            return (info and info.get('mapBytes', 0) > 100e6, info)
+
+        def car_png(name, args):
+            r = ev("(async()=>{ try { return await window.Capacitor.Plugins.RimalNative.carRenderTest(%s); } catch (e) { return {error: String(e)}; } })()" % json.dumps(args))
+            if r and r.get('path'):
+                open(f'{OUT}/{name}.png', 'wb').write(subprocess.run(['adb', 'exec-out', 'run-as', PKG, 'cat', r['path']], capture_output=True, timeout=60).stdout)
+                r['bytes'] = os.path.getsize(f'{OUT}/{name}.png') if os.path.exists(f'{OUT}/{name}.png') else 0
+            return r
+
+        @step('Android Auto: car map renders offline from the native copy (Riyadh)')
+        def _():
+            time.sleep(4)
+            r = car_png('car-riyadh', {'w': 800, 'h': 480, 'lon': 46.6753, 'lat': 24.7136})
+            return (bool(r) and 'style ok' in r.get('info', '') and r.get('bytes', 0) > 20000, r)
+
+        @step('Android Auto: 3D qibla arrow on the car map (AlUla)')
+        def _():
+            ev("window.Capacitor.Plugins.RimalNative.carUpdate({json: JSON.stringify({route: [[37.917,26.617],[37.93,26.63],[37.95,26.64]], points: [{lon:37.925,lat:26.62,name:'Camp',color:'#e8a33d'}], nav: {active: true, cue: 'Turn right onto King Fahd Road', dist: 300, type: 'right', angle: 90}})})")
+            r = car_png('car-qibla', {'w': 800, 'h': 480, 'lon': 37.917, 'lat': 26.617, 'qibla': True})
+            return (bool(r) and r.get('bytes', 0) > 20000, r)
+
+        json.dump(results, open(f'{OUT}/results.json', 'w'), indent=1)
+        gps_on['run'] = False
+        sys.exit(0 if all(x['ok'] for x in results) else 1)
+
     if os.environ.get('QUICK') == 'yes':
         print('QUICK run — stopping after the download checks', flush=True)
         json.dump(results, open(f'{OUT}/results.json', 'w'), indent=1)

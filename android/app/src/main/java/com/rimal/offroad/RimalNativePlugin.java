@@ -285,4 +285,45 @@ public class RimalNativePlugin extends Plugin {
         boolean ok = !m.exists() || m.delete();
         JSObject r = new JSObject(); r.put("removed", ok); call.resolve(r);
     }
+
+    /** Self-test for the Android Auto map: draw it into an off-screen image and save a PNG. */
+    @PluginMethod
+    public void carRenderTest(PluginCall call) {
+        final int w = call.getInt("w", 800), h = call.getInt("h", 480);
+        final double lon = call.getDouble("lon", 46.68), lat = call.getDouble("lat", 24.71);
+        final boolean q = call.getBoolean("qibla", false);
+        getActivity().runOnUiThread(() -> {
+            try {
+                android.media.ImageReader ir = android.media.ImageReader.newInstance(w, h, android.graphics.PixelFormat.RGBA_8888, 2);
+                android.location.Location at = new android.location.Location("test"); at.setLongitude(lon); at.setLatitude(lat); at.setBearing(30); at.setSpeed(10);
+                com.rimal.offroad.car.CarMapRenderer r = new com.rimal.offroad.car.CarMapRenderer(getContext(), at);
+                r.attach(ir.getSurface(), w, h, 160);
+                if (q) r.setQibla(true);
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                    JSObject out = new JSObject();
+                    try {
+                        r.recenter();
+                        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                            try {
+                                android.media.Image img = ir.acquireLatestImage();
+                                out.put("info", r.styleInfo());
+                                if (img != null) {
+                                    android.media.Image.Plane pl = img.getPlanes()[0];
+                                    int stride = pl.getRowStride() / 4;
+                                    android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(stride, h, android.graphics.Bitmap.Config.ARGB_8888);
+                                    bm.copyPixelsFromBuffer(pl.getBuffer());
+                                    img.close();
+                                    java.io.File f = new java.io.File(getContext().getCacheDir(), "car-test.png");
+                                    try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { android.graphics.Bitmap.createBitmap(bm, 0, 0, w, h).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); }
+                                    out.put("path", f.getAbsolutePath());
+                                }
+                            } catch (Exception e) { out.put("error", e.toString()); }
+                            r.release(); ir.close();
+                            call.resolve(out);
+                        }, 4000);
+                    } catch (Exception e) { call.reject(e.toString()); }
+                }, 6000);
+            } catch (Exception e) { call.reject(e.toString()); }
+        });
+    }
 }

@@ -58,7 +58,8 @@ import java.io.OutputStream;
 public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     private static final String TAG = "RimalCar";
     private static final double[] KAABA = { 39.826206, 21.422487 };
-    private final CarContext ctx;
+    private final Context ctx;
+    private final java.util.concurrent.Executor main;
     private VirtualDisplay display;
     private Presentation presentation;
     private MapView mapView;
@@ -78,10 +79,15 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     };
 
     public CarMapRenderer(CarContext c) {
-        ctx = c;
-        ctx.getCarService(AppManager.class).setSurfaceCallback(this);
+        ctx = c; main = c.getMainExecutor();
+        c.getCarService(AppManager.class).setSurfaceCallback(this);
         CarState.add(this);
         startLocation();
+    }
+    /** Off-car use (self-test): draw into any surface. */
+    public CarMapRenderer(Context c, Location at) {
+        ctx = c; main = c.getMainExecutor(); last = at;
+        CarState.add(this);
     }
 
     static File carDir(Context c) { File d = new File(c.getFilesDir(), "car"); d.mkdirs(); return d; }
@@ -123,10 +129,13 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     @Override
     public void onSurfaceAvailable(@NonNull SurfaceContainer sc) {
         if (sc.getSurface() == null) return;
+        attach(sc.getSurface(), sc.getWidth(), sc.getHeight(), sc.getDpi());
+    }
+    public void attach(android.view.Surface surface, int w, int h, int dpi) {
         prepareAssets(ctx);
         release();
         DisplayManager dm = ctx.getSystemService(DisplayManager.class);
-        display = dm.createVirtualDisplay("RimalCarMap", sc.getWidth(), sc.getHeight(), sc.getDpi(), sc.getSurface(), DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY);
+        display = dm.createVirtualDisplay("RimalCarMap", w, h, dpi, surface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY);
         presentation = new Presentation(ctx, display.getDisplay());
         MapLibre.getInstance(presentation.getContext());
         mapView = new MapView(presentation.getContext(), new MapLibreMapOptions().textureMode(false).attributionEnabled(false).logoEnabled(false).compassEnabled(false));
@@ -189,9 +198,11 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     }
     public void recenter() { follow = true; onPosition(); }
 
+    public void setQibla(boolean on) { if (on != qibla) toggleQibla(); }
+    public String styleInfo() { return map == null ? "no map" : map.getStyle() == null ? "style loading" : "style ok, layers=" + map.getStyle().getLayers().size() + ", zoom=" + map.getCameraPosition().zoom; }
     public boolean toggleQibla() {
         qibla = !qibla;
-        if (qiblaView != null) ctx.getMainExecutor().execute(() -> { qiblaView.setVisibility(qibla ? View.VISIBLE : View.GONE); updateQibla(); });
+        if (qiblaView != null) main.execute(() -> { qiblaView.setVisibility(qibla ? View.VISIBLE : View.GONE); updateQibla(); });
         onCarState(CarState.get());
         return qibla;
     }
@@ -245,7 +256,7 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
 
     @Override public void onCarState(JSONObject s) {
         if (map == null) return;
-        ctx.getMainExecutor().execute(() -> {
+        main.execute(() -> {
             if (map == null || map.getStyle() == null) return;
             try {
                 if (s.optBoolean("styleChanged")) { loadStyle(); return; }
