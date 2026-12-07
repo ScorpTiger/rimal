@@ -14,6 +14,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 IMG = lambda n: os.path.join(HERE, 'img', n)
 VERSION = sys.argv[1] if len(sys.argv) > 1 else 'v4'
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'Rimal-User-Manual.pdf')
+# What changed in this version (from release-notes.md, prepared by scripts/release_notes.py).
+NOTES = {'new': [], 'removed': []}
+if len(sys.argv) > 3 and os.path.exists(sys.argv[3]):
+    import json as _json
+    NOTES = _json.load(open(sys.argv[3]))
 
 F = os.environ.get('DEJAVU', '/usr/share/fonts/truetype/dejavu/')
 pdfmetrics.registerFont(TTFont('Sans', F + 'DejaVuSans.ttf'))
@@ -117,6 +122,7 @@ st += [P('1. Welcome to Rimal', h1),
        P('Rimal is an offline navigator for <b>off-road driving and hiking</b>. It began in the deserts of Saudi Arabia and now has offline map regions for several countries (section 3). It shows satellite imagery with roads and tracks on top, records every drive, guides you to coordinates or back along your own tracks, and keeps working with <b>no phone signal at all</b> once its maps are installed.'),
        box('Made for off-road', 'Rimal is built for tracks, sand, mountains and trails, not for everyday city driving. For daily road navigation with live traffic, use Google Maps, Apple Maps or a similar app.'),
        box('New in version 4', 'Phone layout with five big buttons and a <b>More</b> menu · tap the map to hide the buttons · recording starts only when you tap Record · <b>update the app from inside the app</b> · this manual opens from the app · <b>voice guidance</b> · <b>service checklist</b> · area downloads you can <b>continue</b> after switching the car off · send the activity log through the share menu · <b>map regions</b> for several countries, chosen by you (nothing downloads on first start) · vehicle and hiking icons in any colour.'),
+       box(f'What changed in version {VERSION}', ('<b>New:</b> ' + ' · '.join(NOTES['new']) if NOTES['new'] else '<b>New:</b> no changes you would notice.') + '<br/>' + ('<b>Removed:</b> ' + ' · '.join(NOTES['removed']) if NOTES['removed'] else '<b>Removed:</b> nothing.') + '<br/>The changes in every earlier version are listed in CHANGELOG.md on the Rimal GitHub page.'),
        P('This manual covers everything in the current version: installing the app and its maps, the main screen, recording trips, navigating, the safety and trip tools, and what to do when something goes wrong.'),
        P('Where Rimal runs', h2),
        tbl([['Device', 'Notes'],
@@ -126,7 +132,7 @@ st += [P('1. Welcome to Rimal', h1),
        Spacer(1, 8),
        P('Do I need internet?', h2),
        P('Only to download the maps the first time and to fetch updates and weather. After that, maps, imagery, terrain, search, trips and navigation all work completely offline. When the unit finds internet again, Rimal quietly checks for newer maps and a fresh forecast.'),
-       box('Safety note and privacy', 'The first time Rimal starts it shows a short safety note: maps and directions can be wrong, so always check the way with your own eyes. Rimal has no account, no ads and no tracking — your trips, photos and position stay on the unit. Read it again any time under <b>Settings &amp; tools → About &amp; privacy</b>.'),
+       box('Safety note and privacy', 'The first time Rimal starts it shows a short safety note: maps and directions can be wrong, so always check the way with your own eyes. Rimal has no account, no ads and no tracking — your trips, photos and position stay on the unit. When online, Rimal also reads a small settings file from the Rimal GitHub page so the owner can switch a feature off for everyone if it ever has to stop (for example for legal reasons); it sends nothing about you, and navigation, trips and maps on the unit always keep working. Read it again any time under <b>Settings &amp; tools → About &amp; privacy</b>.'),
        PageBreak()]
 
 # ---------------- 2 install
@@ -139,7 +145,7 @@ st += [P('2. Installing the app', h1),
        'Open Rimal and allow <b>Location</b> (“While using the app” or “Allow all the time”). On a phone, also set Location accuracy to precise.',
        'The first start can take 20–40 seconds on a car screen while it opens the maps. Later starts are faster.']) + [
        P('Updating the app (from inside the app)', h2),
-       P('When the unit is online, Rimal checks for a new version by itself and shows <b>“New Rimal version … is ready”</b> at the top. Tap <b>Update</b> — or any time open <b>Settings &amp; tools → App update</b>. Rimal downloads the new version and opens Android’s installer; trips, waypoints, settings and maps are kept. The first time, Android asks you to allow Rimal to install apps: allow it, go back and tap Update again.'),
+       P('When the unit is online, Rimal checks for a new version by itself and shows <b>“New Rimal version … is ready”</b> at the top. Tap <b>Update</b> — or any time open <b>Settings &amp; tools → App update</b>. Rimal downloads the new version and opens Android’s installer; trips, waypoints, settings and maps are kept. The first time, Android asks you to allow Rimal to install apps: allow it, go back and tap Update again. Before you install, the update screen lists <b>what is new</b> and <b>what was removed</b> in the new version, and why.'),
        P('You can still install by hand: download the APK (link above) and open it over the old one.'),
        P('<b>Installed from Google Play?</b> Then the Play Store updates Rimal, not the app itself: open Rimal in the Play Store and tap <b>Update</b>. The Play copy and the downloaded copy cannot be installed over each other: to switch, save a backup (<b>Settings &amp; tools → Backup</b>), uninstall, install the other copy and restore the backup.'),
        box('One-time step', 'Builds made before the fixed signing key was added (everything up to 24 Nov 2026) were each signed with a different temporary key, so Android refuses to install one over another (“App not installed”). For those, uninstall the old Rimal once, then install the new one. Uninstalling deletes the maps inside the app, so keep your USB map files to import again. From then on, updates install over the top.'),

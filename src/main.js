@@ -11,6 +11,7 @@ import './style.css';
 import * as store from './storage.js';
 import * as tiles from './tiles.js';
 import * as packs from './packs.js';
+import * as remote from './remote.js';
 import { GPS } from './gps.js';
 import { parseGPX, toGPX } from './gpx.js';
 import { native } from './native.js';
@@ -327,6 +328,7 @@ const regionName = (id) => state.index?.regions?.find((r) => r.id === id)?.name 
 
 /* ---------- automatic updates ---------- */
 async function checkUpdates(manual = false) {
+  if (remote.isOff('mapUpdates')) { if (manual) toast(remote.reason('mapUpdates'), 7000); return; }
   if (state.update.busy) return manual && toast('Already updating…');
   if (!S.updateRepo) { if (manual) toast('Set the map update source first (Maps → Updates)'); return; }
   if (!manual && !packs.connectionOk(S.autoUpdate)) return;
@@ -1366,7 +1368,7 @@ async function mapsSheet() {
       <label class="toggle"><span>Show saved trips</span><input type="checkbox" id="mTracks" ${S.showSavedTracks ? 'checked' : ''}></label>
       <label class="toggle"><span>Show waypoints</span><input type="checkbox" id="mWpts" ${S.showWaypoints ? 'checked' : ''}></label>`,
     imagery: `
-      <div class="field"><label>Satellite imagery source</label>${Object.entries(ss).map(([k, s]) => `<label class="radio"><input type="radio" name="satsrc" value="${k}" ${S.satSource === k ? 'checked' : ''}><span><b>${s.name}</b><br><small>${s.licence}</small></span></label>`).join('')}</div>
+      <div class="field"><label>Satellite imagery source</label>${Object.entries(ss).filter(([k]) => !remote.imageryOff(k) || S.satSource === k).map(([k, s]) => `<label class="radio"><input type="radio" name="satsrc" value="${k}" ${S.satSource === k ? 'checked' : ''}><span><b>${s.name}</b><br><small>${s.licence}</small></span></label>`).join('')}</div>
       <div class="field" ${S.satSource === 'custom' ? '' : 'hidden'} id="customWrap"><label>Custom URL ({z} {x} {y})</label><input type="text" id="mCustom" value="${esc(S.customSatUrl)}" placeholder="https://example.com/tiles/{z}/{x}/{y}.jpg"></div>
       <label class="toggle"><span>Keep every tile I view online, for offline use</span><input type="checkbox" id="mCache" ${S.cacheWhileBrowsing ? 'checked' : ''}></label>
       <div class="btns" style="margin:14px 0"><button class="primary" data-a="area">⬇ Download this area for offline</button></div>
@@ -1428,7 +1430,7 @@ async function mapsSheet() {
   $('sheetBody').querySelectorAll('[data-pack]').forEach((el) => (el.onchange = () => { const k = el.dataset.pack; const set = new Set(S.packSkip || []); el.checked ? set.delete(k) : set.add(k); setS('packSkip', [...set]); if (k === 'routing') { setS('routingAsked', true); if (el.checked) checkUpdates(true); else removeRouting(true); } }));
   on('uRepo', saveUpdateFields); on('uTok', saveUpdateFields);
   const op = $('mSatOp'); if (op) op.oninput = (e) => { S.satOpacity = +e.target.value; if (map.getLayer('satellite')) map.setPaintProperty('satellite', 'raster-opacity', S.satOpacity); store.saveSetting('satOpacity', S.satOpacity); };
-  document.querySelectorAll('input[name=satsrc]').forEach((r) => (r.onchange = () => { setS('satSource', r.value); tiles.configure({ satSource: S.satSource }); applyStyle(); mapsSheet(); }));
+  document.querySelectorAll('input[name=satsrc]').forEach((r) => (r.onchange = () => { if (remote.imageryOff(r.value)) { toast(remote.reason(r.value === 'custom' ? 'customImagery' : 'imagery'), 7000); return mapsSheet(); } setS('satSource', r.value); tiles.configure({ satSource: S.satSource }); applyStyle(); mapsSheet(); }));
   if ($('cacheCount')) tiles.cacheStats().then((n) => { if ($('cacheCount')) $('cacheCount').textContent = `${n.toLocaleString()} imagery & terrain tiles stored on this unit.`; });
   store.storageEstimate().then((e) => { if (e && $('mStore')) $('mStore').textContent = `Storage used ${gb(e.usage || 0)} of ${gb(e.quota || 0)} available to the app.`; });
 }
@@ -1440,6 +1442,7 @@ function saveUpdateFields() {
 }
 
 function areaSheet() {
+  if (remote.isOff('areaDownload')) return toast(remote.reason('areaDownload'), 7000);
   const b = map.getBounds();
   const bboxV = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
   const srcMax = tiles.satSource().maxzoom;
@@ -1486,6 +1489,7 @@ function areaProgressSheet(area) {
 }
 async function runAreaDownload(area, refresh, quiet = false) {
   if (areaRunning) return areaProgressSheet(areaRunning.area);
+  if (remote.isOff('areaDownload')) return toast(remote.reason('areaDownload'), 7000);
   if (!tiles.isOnline()) return toast('No internet connection — connect to download. Your existing offline data stays in use.');
   areaAbort = new AbortController();
   areaRunning = { area, p: 0, txt: '' };
@@ -1602,6 +1606,7 @@ function toolsSheet() {
 }
 
 async function refreshWeather(force = false) {
+  if (remote.isOff('weather')) return state.weather;
   const f = state.fix; const p = f ? [f.lon, f.lat] : [map.getCenter().lng, map.getCenter().lat];
   state.weather = await weather(p[0], p[1], force);
   return state.weather;
@@ -1792,6 +1797,7 @@ function convoyListHtml() {
 function convoyMsgsHtml() { return state.convoyMsgs.slice(0, 8).map((t) => `<div><b>${esc(t.name)}</b> ${esc(t.text)} <span class="note">${ago(t.at)}</span></div>`).join('') || '<p class="note">No messages yet.</p>'; }
 const QUICK_MSGS = ['Stuck — need help', 'Stopping', 'Wait for me', 'All OK', 'Fuel stop', 'Puncture', 'Turning back'];
 function convoySheet() {
+  if (remote.isOff('convoy')) return toast(remote.reason('convoy'), 7000);
   const d = S.convoyDevice;
   openSheet('Convoy', `
     <p class="note">See the other cars in your group on the map with no phone signal. Each car needs a <b>Meshtastic LoRa radio</b> on the same channel; Rimal connects to yours over Bluetooth and shares your position every ${S.convoyEvery || 30} s. Range is a few km in open desert and each radio relays for the others.</p>
@@ -2359,8 +2365,26 @@ const APP_RELEASE = () => `https://api.github.com/repos/${S.updateRepo}/releases
 const ASSET = (name) => `https://github.com/${S.updateRepo}/releases/download/app-latest/${name}`;
 // The Google Play copy is updated by the Play Store; Google does not allow Play apps to install updates themselves.
 const PLAY_BUILD = import.meta.env.VITE_PLAY === '1';
+/** "What's new" and "What's removed" lists from the release page text. */
+function parseReleaseNotes(body) {
+  const out = { new: [], removed: [] }; let cur = null;
+  for (const line of String(body).split(/\r?\n/)) {
+    const t = line.trim();
+    if (/^##\s*what.s new/i.test(t)) { cur = 'new'; continue; }
+    if (/^##\s*what.s removed/i.test(t)) { cur = 'removed'; continue; }
+    if (/^#/.test(t) || (/^\S/.test(t) && !t.startsWith('-'))) { if (t) cur = null; continue; }
+    if (cur && t.startsWith('- ')) out[cur].push(t.slice(2));
+  }
+  return out;
+}
+function notesHtml(n) {
+  if (!n || (!n.new.length && !n.removed.length)) return '';
+  const li = (a) => `<ul class="notes">${a.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  return `<h4>What's new</h4>${li(n.new.length ? n.new : ['No changes you would notice.'])}<h4>What's removed</h4>${li(n.removed.length ? n.removed : ['Nothing was removed.'])}`;
+}
 async function checkAppUpdate(manual = false) {
   if (PLAY_BUILD || !S.updateRepo) return null;
+  if (remote.isOff('appUpdate')) { if (manual) toast(remote.reason('appUpdate'), 7000); return null; }
   const info = await native.appInfo();
   if (!info && !manual) return null; // browser / iPad: nothing to install
   let rel;
@@ -2370,7 +2394,7 @@ async function checkAppUpdate(manual = false) {
   const cert = body.match(/cert:\s*([0-9a-f]{64})/i)?.[1]?.toLowerCase();
   const name = (rel?.name || '').replace(/^Rimal app\s*/, '');
   const apk = (rel?.assets || []).find((a) => a.name.endsWith('.apk'));
-  const res = { name, code, cert, size: apk?.size, installed: info, newer: !!(info && code > (info.versionCode || 0)), sameKey: !cert || !info?.certSha256 || cert === info.certSha256 };
+  const res = { notes: parseReleaseNotes(body), name, code, cert, size: apk?.size, installed: info, newer: !!(info && code > (info.versionCode || 0)), sameKey: !cert || !info?.certSha256 || cert === info.certSha256 };
   state.appUpdate = res;
   act.log('update', `app version check: installed ${info?.versionName || '?'} (${info?.versionCode || '?'}), latest ${name} (${code})`, { sameKey: res.sameKey });
   if (res.newer && !manual && S.appUpdateDismissed !== code) showAppUpdateBanner(res);
@@ -2387,10 +2411,11 @@ async function appUpdateSheet() {
   openSheet('App update', '<p class="note">Checking…</p>');
   const r = await checkAppUpdate(true);
   const inst = r?.installed;
-  if (!inst) return openSheet('App update', `<p class="note">In-app updates work in the Android app. Latest version: <b>${esc(r?.name || '?')}</b>.</p><div class="btns"><a class="btn btnlink" href="${ASSET('Rimal-OffRoad.apk')}">Download the APK</a></div>`);
+  if (!inst) return openSheet('App update', `<p class="note">In-app updates work in the Android app. Latest version: <b>${esc(r?.name || '?')}</b>.</p>${notesHtml(r?.notes)}<div class="btns"><a class="btn btnlink" href="${ASSET('Rimal-OffRoad.apk')}">Download the APK</a></div>`);
   openSheet('App update', `
     <div class="grid stats"><div class="cell"><label>Installed</label><b>${esc(inst.versionName || '?')}</b></div><div class="cell"><label>Latest</label><b>${esc(r.name || '?')}</b></div><div class="cell"><label>Download</label><b>${r.size ? gb(r.size) : '—'}</b></div></div>
     ${r.newer ? '' : '<p class="note">You have the latest version.</p>'}
+    ${notesHtml(r.notes)}
     ${r.newer && !r.sameKey ? '<p class="warnbox">This version is signed with the new permanent key, so Android will not install it over your current copy. Do this once: <b>Settings &amp; tools → Backup</b>, then uninstall Rimal, install the new version and restore the backup. Keep your USB map files to import again. Every update after that installs straight over the top.</p>' : ''}
     ${r.newer ? '<p class="note">Rimal downloads the new version and hands it to Android’s installer. Your trips, waypoints, settings and maps are kept. The first time, Android asks you to allow Rimal to install apps — allow it, come back and tap Update again.</p>' : ''}
     <div class="progress" id="auProg" hidden><div></div></div><p id="auTxt" class="note"></p>
@@ -2617,6 +2642,27 @@ const withTimeout = (p, ms, label, fallback) => Promise.race([p, new Promise((r)
 
 const marks = { start: Math.round(performance.now()) };
 window.__rimalMarks = marks;
+/* Remote off switch: remote-config.json in the GitHub repository. */
+async function refreshRemote() {
+  if (!S.updateRepo || !tiles.isOnline()) return;
+  const changed = await remote.refresh(S.updateRepo).catch(() => false);
+  act.log('app', 'remote switches checked', { changed, ...remote.state() });
+  applyRemote(true);
+}
+function applyRemote(live) {
+  // A switched-off imagery source: go back to the free default so nothing more is fetched from it.
+  if (remote.imageryOff(S.satSource)) {
+    setS('satSource', store.DEFAULTS.satSource || 'eox');
+    tiles.configure({ satSource: S.satSource });
+    if (live) { applyStyle(); toast('An imagery source was switched off by the Rimal owner. Rimal switched back to the free satellite imagery.', 8000); }
+  }
+  if (remote.isOff('areaDownload') && areaRunning) areaAbort?.abort();
+  if (!live) return;
+  const msg = remote.message();
+  if (msg && S.remoteMsgSeen !== msg) { setS('remoteMsgSeen', msg); openSheet('Notice from Rimal', `<p>${esc(msg)}</p>`); }
+  else if (remote.tooOld() && Date.now() - (S.tooOldToldAt || 0) > 24 * 3600e3) { setS('tooOldToldAt', Date.now()); toast(remote.reason('areaDownload'), 9000); }
+}
+
 async function boot() {
   state.engineOk = checkEngine();
   S = await withTimeout(store.loadSettings(), 8000, 'Loading settings', { ...store.DEFAULTS });
@@ -2632,6 +2678,8 @@ async function boot() {
   document.body.classList.toggle('night', !!S.night);
   applyTint();
   tiles.configure({ satSource: S.satSource, customUrl: S.customSatUrl, cacheWhileBrowsing: S.cacheWhileBrowsing });
+  await withTimeout(remote.init((await native.appInfo().catch(() => null))?.versionCode), 4000, 'Reading app switches', null);
+  applyRemote(false);
   [state.tracks, state.waypoints, state.areas] = await withTimeout(Promise.all([store.getAll('tracks'), store.getAll('waypoints'), store.getAll('areas')]), 8000, 'Loading trips', [[], [], []]);
   marks.trips = Math.round(performance.now());
   await withTimeout(loadMaps(), 12000, 'Opening offline maps', null);
@@ -2656,7 +2704,7 @@ async function boot() {
   // Keep the map credits folded into the (i) button so they don't cover the map on phones.
   map.once('load', () => document.querySelectorAll('.maplibregl-compact-show').forEach((el) => el.classList.remove('maplibregl-compact-show')));
   updateNoMapHint();
-  window.__rimal = { matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, checkAppUpdate, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, sosSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
+  window.__rimal = { remote, refreshRemote, matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, checkAppUpdate, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, sosSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
 
   // Log map errors as readable text (default handler prints "[object Object]" in Android logs).
   let mapErrs = 0;
@@ -2757,11 +2805,12 @@ async function boot() {
 
   // Automatic map updates: shortly after start, whenever the connection comes back, and every 6 hours.
   setTimeout(() => checkUpdates(false), 8000);
+  setTimeout(refreshRemote, 5000);
   // Keep trying every 2 minutes until one check has succeeded (slow hotspot at start-up).
   const retry = setInterval(() => { if (S.lastUpdateCheck && Date.now() - S.lastUpdateCheck < 6 * 3600e3) return clearInterval(retry); checkUpdates(false); }, 120000);
-  window.addEventListener('online', () => { tiles.resetOnline(); setTimeout(() => checkUpdates(false), 3000); refreshWeather(); updateNoMapHint(); });
+  window.addEventListener('online', () => { tiles.resetOnline(); setTimeout(() => checkUpdates(false), 3000); refreshRemote(); refreshWeather(); updateNoMapHint(); });
   window.addEventListener('offline', updateNoMapHint);
-  setInterval(() => { if (Date.now() - S.lastUpdateCheck > 6 * 3600e3) checkUpdates(false); refreshWeather(); }, 15 * 60000);
+  setInterval(() => { if (Date.now() - S.lastUpdateCheck > 6 * 3600e3) checkUpdates(false); if (Date.now() - (remote.state().fetchedAt || 0) > 6 * 3600e3) refreshRemote(); refreshWeather(); }, 15 * 60000);
 }
 
 if (!native.isNative && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});

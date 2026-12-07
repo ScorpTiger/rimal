@@ -121,3 +121,29 @@ scripts/         pack builders used by the cloud job
 replica/         Garmin Overlander feature recon and feature matrix
 android/         Android (Capacitor) project
 ```
+
+## Remote off switch
+
+Every copy of Rimal from 4.0.74 on reads `remote-config.json` (in this repository, `main` branch) when online, at start and every 6 hours, and keeps the last copy for offline use. Edit that file on GitHub to switch features off for everyone:
+
+```json
+{
+  "disabled": ["areaDownload"],
+  "disabledBelow": { "weather": 180 },
+  "minVersionCode": 0,
+  "message": "",
+  "imageryOff": ["esri"]
+}
+```
+
+- `disabled`: features to switch off for every version: `areaDownload`, `mapUpdates`, `weather`, `convoy`, `appUpdate`, `customImagery`.
+- `disabledBelow`: switch a feature off only for versions older than this version code (version 4.0.N has code 100 + N).
+- `minVersionCode`: older versions stop all downloads and ask the user to update.
+- `message`: a notice shown once to every user.
+- `imageryOff`: satellite sources to switch off (`eox`, `custom`, …).
+
+Navigation, recording and maps already on the phone always keep working. Versions before 4.0.74 do not have the switch.
+
+## Release notes
+
+Before each build, write what is new and what was removed (with the reason) in `release-notes.md`. The build publishes them on the release page, in the app's update screen and in the user manual, then moves them into `CHANGELOG.md`.

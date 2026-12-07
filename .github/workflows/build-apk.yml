@@ -56,10 +56,10 @@ jobs:
       - name: Rename APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Rimal-OffRoad.apk
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Rimal-OffRoad-APK
-          path: Rimal-OffRoad.apk
+      # Only the latest app is kept on GitHub (in the app-latest release); older builds are not stored.
+
+      - name: Release notes (what's new and what's removed)
+        run: python3 scripts/release_notes.py "4.0.${{ github.run_number }}"
 
       - name: Build the Google Play bundle (no self-updater; Play updates it)
         env:
@@ -78,7 +78,7 @@ jobs:
         run: |
           pip install --quiet reportlab pillow
           ls /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf || (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core)
-          python3 docs/manual/build_manual.py "4.0.${{ github.run_number }}" Rimal-User-Manual.pdf
+          python3 docs/manual/build_manual.py "4.0.${{ github.run_number }}" Rimal-User-Manual.pdf notes.json
 
       - name: Publish APK + manual (Releases → "Rimal app"; the app updates itself from here)
         env:
@@ -91,8 +91,19 @@ jobs:
           echo "version $ver code $code cert $cert"
           gh release delete app-latest --yes --cleanup-tag 2>/dev/null || true
           gh release create app-latest Rimal-OffRoad.apk Rimal-User-Manual.pdf Rimal-Play.aab --title "Rimal app $ver" --latest \
-            --notes "Install: download Rimal-OffRoad.apk and open it (allow 'Install unknown apps'), or in the app: Settings & tools → App update. The user manual is Rimal-User-Manual.pdf. Rimal-Play.aab is for uploading to Google Play only (it cannot be installed directly).
+            --notes "$(cat notes.md)
+
+          Install: download Rimal-OffRoad.apk and open it (allow 'Install unknown apps'), or in the app: Settings & tools → App update. The user manual is Rimal-User-Manual.pdf. Rimal-Play.aab is for uploading to Google Play only (it cannot be installed directly).
 
           versionCode: $code
           cert: $cert
           commit: ${{ github.sha }}"
+
+      - name: Move the notes into CHANGELOG.md
+        run: |
+          python3 scripts/release_notes.py "4.0.${{ github.run_number }}" --rotate
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md release-notes.md
+          git diff --cached --quiet && exit 0
+          git commit -m "Release notes for 4.0.${{ github.run_number }} [skip ci]"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
