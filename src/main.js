@@ -1768,7 +1768,8 @@ function carStyle(dir) {
   const theme = S.night ? 'dark' : 'light';
   const layers = pmLayers('protomaps', namedFlavor(theme), { lang: S.lang });
   for (const l of layers) if (l.id === 'roads_other') l.paint = { ...l.paint, 'line-color': S.night ? '#a5703f' : '#9a5b22', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, 1.2, 18, 6] };
-  return { version: 8, glyphs: `file://${dir}/fonts/{fontstack}/{range}.pbf`, sprite: `file://${dir}/sprites/${theme}`, sources: { protomaps: { type: 'vector', url: `pmtiles://file://${dir}/ksa-map.pmtiles` } }, layers };
+  // Fonts and map symbols are read straight from the app package (asset://), the map from the car copy.
+  return { version: 8, glyphs: 'asset://public/assets/fonts/{fontstack}/{range}.pbf', sprite: `asset://public/assets/sprites/${theme}`, sources: { protomaps: { type: 'vector', url: `pmtiles://file://${dir}/ksa-map.pmtiles` } }, layers };
 }
 async function carSync() {
   if (!native.isNative) return;

@@ -97,6 +97,7 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     /** Copy the map fonts and symbols out of the app once, so the native map can read them as files. */
     public static void prepareAssetsPublic(Context c) { prepareAssets(c); }
     static synchronized void prepareAssets(Context c) {
+        if (true) return; // fonts and sprites now load from asset:// directly
         File done = new File(carDir(c), "assets2.ok");
         if (done.exists()) return;
         try {
