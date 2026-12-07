@@ -303,8 +303,14 @@ public class RimalNativePlugin extends Plugin {
                     JSObject out = new JSObject();
                     try {
                         r.recenter();
-                        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                        final android.os.Handler hd = new android.os.Handler(android.os.Looper.getMainLooper());
+                        final long t0 = System.currentTimeMillis();
+                        final int idle0 = r.idleCount;
+                        hd.postDelayed(new Runnable() { @Override public void run() {
+                            // Wait until the map has finished drawing (idle again after recentring), at most 40 s.
+                            if (r.idleCount <= idle0 && System.currentTimeMillis() - t0 < 40000) { hd.postDelayed(this, 500); return; }
                             try {
+                                out.put("waitMs", System.currentTimeMillis() - t0);
                                 android.media.Image img = ir.acquireLatestImage();
                                 out.put("info", r.styleInfo());
                                 if (img != null) {
@@ -320,7 +326,7 @@ public class RimalNativePlugin extends Plugin {
                             } catch (Exception e) { out.put("error", e.toString()); }
                             r.release(); ir.close();
                             call.resolve(out);
-                        }, 4000);
+                        } }, 1500);
                     } catch (Exception e) { call.reject(e.toString()); }
                 }, 6000);
             } catch (Exception e) { call.reject(e.toString()); }

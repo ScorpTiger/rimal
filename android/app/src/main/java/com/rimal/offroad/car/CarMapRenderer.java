@@ -70,6 +70,8 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     private Location last;
     private final Rect visible = new Rect();
     private LocationManager lm;
+    public volatile int idleCount = 0;
+    public volatile String lastError = "";
 
     private final LocationListener locListener = new LocationListener() {
         @Override public void onLocationChanged(@NonNull Location l) { last = l; onPosition(); }
@@ -150,6 +152,8 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
         presentation.setContentView(root);
         presentation.show();
         mapView.onCreate(null); mapView.onStart(); mapView.onResume();
+        mapView.addOnDidBecomeIdleListener(() -> idleCount++);
+        mapView.addOnDidFailLoadingMapListener((msg) -> { lastError = msg; Log.w(TAG, "map failed: " + msg); });
         mapView.getMapAsync(m -> {
             map = m;
             m.getUiSettings().setAllGesturesEnabled(false);
@@ -203,7 +207,7 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     public void recenter() { follow = true; onPosition(); }
 
     public void setQibla(boolean on) { if (on != qibla) toggleQibla(); }
-    public String styleInfo() { return map == null ? "no map" : map.getStyle() == null ? "style loading" : "style ok, layers=" + map.getStyle().getLayers().size() + ", zoom=" + map.getCameraPosition().zoom; }
+    public String styleInfo() { return (map == null ? "no map" : map.getStyle() == null ? "style loading" : "style ok, layers=" + map.getStyle().getLayers().size() + ", zoom=" + map.getCameraPosition().zoom + ", loaded=" + map.getStyle().isFullyLoaded()) + ", idle=" + idleCount + (lastError.isEmpty() ? "" : ", error=" + lastError); }
     public boolean toggleQibla() {
         qibla = !qibla;
         if (qiblaView != null) main.execute(() -> { qiblaView.setVisibility(qibla ? View.VISIBLE : View.GONE); updateQibla(); });
