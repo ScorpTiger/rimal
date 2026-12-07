@@ -200,6 +200,10 @@ if True:
             if r and r.get('path'):
                 open(f'{OUT}/{name}.png', 'wb').write(subprocess.run(['adb', 'exec-out', 'run-as', PKG, 'cat', r['path']], capture_output=True, timeout=60).stdout)
                 r['bytes'] = os.path.getsize(f'{OUT}/{name}.png') if os.path.exists(f'{OUT}/{name}.png') else 0
+            lc = adb('logcat', '-d', '-t', '4000', timeout=60)
+            keep = [l for l in lc.splitlines() if re.search(r'Mbgl|MapLibre|maplibre|RimalCar|glyph|Glyph|pmtiles', l)]
+            open(f'{OUT}/{name}-logcat.txt', 'w').write('\n'.join(keep))
+            r['log'] = keep[-12:]
             return r
 
         @step('Android Auto: car map renders offline from the native copy (Riyadh)')
