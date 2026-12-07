@@ -230,4 +230,59 @@ public class RimalNativePlugin extends Plugin {
 
     @PluginMethod
     public void usbGpsStop(PluginCall call) { stopUsb(); call.resolve(); }
+
+    /* ---------- Android Auto bridge ---------- */
+    @PluginMethod
+    public void carStatus(PluginCall call) {
+        java.io.File d = new java.io.File(getContext().getFilesDir(), "car");
+        java.io.File m = new java.io.File(d, "ksa-map.pmtiles");
+        JSObject r = new JSObject();
+        r.put("connected", com.rimal.offroad.car.CarState.carConnected);
+        r.put("mapBytes", m.exists() ? m.length() : 0);
+        r.put("dir", d.getAbsolutePath());
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void carUpdate(PluginCall call) {
+        try { com.rimal.offroad.car.CarState.set(new org.json.JSONObject(call.getString("json", "{}"))); call.resolve(); }
+        catch (Exception e) { call.reject(e.getMessage()); }
+    }
+
+    /** Store the map style for the car screen (written by the phone app, read by CarMapRenderer). */
+    @PluginMethod
+    public void carSetStyle(PluginCall call) {
+        try {
+            java.io.File d = new java.io.File(getContext().getFilesDir(), "car"); d.mkdirs();
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(d, "style.json"))) { o.write(call.getString("json", "{}").getBytes("UTF-8")); }
+            new Thread(() -> com.rimal.offroad.car.CarMapRenderer.prepareAssetsPublic(getContext())).start();
+            org.json.JSONObject s = new org.json.JSONObject(com.rimal.offroad.car.CarState.get().toString()); s.put("styleChanged", true);
+            com.rimal.offroad.car.CarState.set(s);
+            call.resolve();
+        } catch (Exception e) { call.reject(e.getMessage()); }
+    }
+
+    /** Move a downloaded street-map file into the car folder (no second download). */
+    @PluginMethod
+    public void carAdoptMap(PluginCall call) {
+        try {
+            String path = call.getString("path", "");
+            java.io.File src = new java.io.File(android.net.Uri.parse(path).getPath());
+            java.io.File d = new java.io.File(getContext().getFilesDir(), "car"); d.mkdirs();
+            java.io.File dst = new java.io.File(d, "ksa-map.pmtiles");
+            if (dst.exists()) dst.delete();
+            if (!src.renameTo(dst)) {
+                try (java.io.InputStream in = new java.io.FileInputStream(src); java.io.OutputStream out = new java.io.FileOutputStream(dst)) { byte[] b = new byte[1 << 20]; int n; while ((n = in.read(b)) > 0) out.write(b, 0, n); }
+                src.delete();
+            }
+            JSObject r = new JSObject(); r.put("bytes", dst.length()); call.resolve(r);
+        } catch (Exception e) { call.reject(e.getMessage()); }
+    }
+
+    @PluginMethod
+    public void carRemoveMap(PluginCall call) {
+        java.io.File m = new java.io.File(new java.io.File(getContext().getFilesDir(), "car"), "ksa-map.pmtiles");
+        boolean ok = !m.exists() || m.delete();
+        JSObject r = new JSObject(); r.put("removed", ok); call.resolve(r);
+    }
 }

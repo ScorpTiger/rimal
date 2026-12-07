@@ -313,7 +313,7 @@ async function checkUpdates(manual = false) {
       const label = packs.label(item.key);
       try {
         setUpdateMsg(`Downloading ${label} (${item.version})…`);
-        const file = await packs.download(item, S.updateToken, (p) => setUpdateMsg(`Updating ${label}: ${Math.round(p * 100)}%`));
+        const file = await packs.download(item, S.updateToken, (p) => setUpdateMsg(`Updating ${label}: ${Math.round(p * 100)}%`), undefined, { keepForCar: !!S.carMap });
         if (item.kind !== 'poi') {
           const meta = await registerMap(file).catch(() => null);
           if (!meta) { await store.deleteMapFile(file); throw new Error('the downloaded file is damaged'); }
@@ -779,6 +779,7 @@ async function planRoad(n, me, reroute = false) {
 function roadProgress(n, f, me, loc, off) {
   // Next instruction, its distance and spoken prompts.
   const next = n.steps.find((s) => s.along > loc.along - 5);
+  n.next = next ? { ...next, left: Math.max(0, next.along - loc.along) } : null;
   if (next) {
     const d = Math.max(0, next.along - loc.along);
     n.stepText = `${ARROWS[next.type] || '↑'} ${fmtDist(d, S.units)} · ${next.text}`;
@@ -1538,8 +1539,9 @@ function toolsSheet() {
     <button data-a="about"><i>ⓘ</i>About &amp; privacy</button>
     <button data-a="qibla"><i>🕋</i>Qibla</button>
     <button data-a="hike"><i>🥾</i>${S.activity === 'hike' ? 'Back to driving' : 'Hiking mode'}</button>
+    <button data-a="auto"><i>🚘</i>Android Auto</button>
   </div>`, {
-    qibla: qiblaSheet, hike: () => { closeSheet(); setActivity(S.activity === 'hike' ? 'drive' : 'hike'); },
+    auto: carSheet, qibla: qiblaSheet, hike: () => { closeSheet(); setActivity(S.activity === 'hike' ? 'drive' : 'hike'); },
     batt: batterySheet, convoy: convoySheet, photo: takePhoto, readpos: () => readPosition(true), about: aboutSheet,
     report: reportSheet, flag: flagIssue, act: () => activitySheet(), check: checklistSheet, stars: starsSheet, flog: fuelLogSheet,
     plan: () => startPlan('route'), measure: () => startPlan('measure'), tilt: tiltSheet, wx: weatherSheet, fuel: fuelSheet, sun: sunSheet,
@@ -1757,6 +1759,76 @@ async function sendConvoyText(text) {
   catch (e) { toast(`Not sent: ${e.message || e}`, 5000); }
 }
 
+
+
+/* ---------- Android Auto ---------- */
+let carInfo = null, carInfoAt = 0, carSentAt = 0, carStyleSent = null;
+const TURN_ANGLE = { left: -90, right: 90, 'sharp left': -135, 'sharp right': 135, 'keep left': -30, 'keep right': 30, uturn: 180, arrive: 0, merge: -20, straight: 0 };
+function carStyle(dir) {
+  const theme = S.night ? 'dark' : 'light';
+  const layers = pmLayers('protomaps', namedFlavor(theme), { lang: S.lang });
+  for (const l of layers) if (l.id === 'roads_other') l.paint = { ...l.paint, 'line-color': S.night ? '#a5703f' : '#9a5b22', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, 1.2, 18, 6] };
+  return { version: 8, glyphs: `file://${dir}/fonts/{fontstack}/{range}.pbf`, sprite: `file://${dir}/sprites/${theme}`, sources: { protomaps: { type: 'vector', url: `pmtiles://file://${dir}/ksa-map.pmtiles` } }, layers };
+}
+async function carSync() {
+  if (!native.isNative) return;
+  if (!carInfo || Date.now() - carInfoAt > 10000) { carInfo = await native.carStatus(); carInfoAt = Date.now(); if (!carInfo) return; }
+  if (carInfo.mapBytes && carStyleSent !== `${S.night}|${S.lang}`) { carStyleSent = `${S.night}|${S.lang}`; native.carSetStyle(carStyle(carInfo.dir)); }
+  if (!carInfo.connected && Date.now() - carSentAt < 10000) return;
+  carSentAt = Date.now();
+  const thin = (pts, max) => { if (!pts || pts.length <= max) return pts || []; const k = Math.ceil(pts.length / max); return pts.filter((_, i) => i % k === 0 || i === pts.length - 1); };
+  const n = state.nav, f = state.fix;
+  let nav = null;
+  if (n && !n.arrived) {
+    const st = n.next;
+    if (n.kind === 'road' && st) nav = { active: true, name: n.name, cue: st.text, dist: Math.round(st.left), type: st.type === 'roundabout' ? 'roundabout' : st.type, exit: st.exit || 1, angle: st.type === 'exit' ? (st.side === 'left' ? -45 : 45) : TURN_ANGLE[st.type] ?? 0 };
+    else if (f) {
+      const tgt = n.kind === 'goto' ? n.target : n.route?.at(-1);
+      const d = tgt ? distance([f.lon, f.lat], tgt) : 0, b = tgt ? bearing([f.lon, f.lat], tgt) : 0;
+      const head = f.speed > 2 && f.heading != null ? f.heading : null;
+      nav = { active: true, name: n.name, cue: `${n.name} — ${head == null ? cardinal(b) : 'straight line'}`, dist: Math.round(d), type: 'straight', angle: head == null ? b : ((b - head + 540) % 360) - 180 };
+    }
+  }
+  const here = f ? [f.lon, f.lat] : null;
+  const pts = (S.showWaypoints ? state.waypoints : []).map((w) => ({ lon: w.lon, lat: w.lat, name: w.name, color: w.color || '#e8a33d', d: here ? distance(here, [w.lon, w.lat]) : 0 }))
+    .sort((a, b) => a.d - b.d).slice(0, 150)
+    .concat(convoyMembers().map((m) => ({ lon: m.lon, lat: m.lat, name: m.name, color: Date.now() - m.at > 600000 ? '#8a8a8a' : '#00c2ff' })));
+  native.carUpdate({
+    nav, route: n ? thin((n.route || (here && n.target ? [here, n.target] : null))?.map((c) => [c[0], c[1]]), 1500) : [],
+    track: thin(state.rec.points.map((p) => [p[0], p[1]]), 1500), points: pts,
+    recording: state.rec.active, tripText: state.rec.active ? fmtDist(state.rec.dist, S.units) : '', units: S.units,
+  });
+}
+async function carSheet() {
+  const info = native.isNative ? await native.carStatus() : null;
+  const mapItem = state.remote?.map;
+  const have = info?.mapBytes > 0;
+  openSheet('Android Auto', `
+    <p>Rimal can run on a car screen through <b>Android Auto</b>: your phone draws Rimal’s own offline street map on the car display, with your position, the trip you are recording, your route and turn card, waypoints, convoy cars and a 3D <b>Qibla</b> button.</p>
+    ${!info ? '<p class="warnbox">Android Auto works with the Rimal app on an Android phone.</p>' : `
+    <p class="sosbox" style="border-color:var(--line)">Car connected now: <b>${info.connected ? 'yes' : 'no'}</b><br>Street map for the car: <b>${have ? gb(info.mapBytes) : 'not prepared'}</b></p>
+    <div class="btns">${have ? '<button class="btn danger" data-a="rm">Remove car map</button>' : `<button class="primary" data-a="prep">⬇ Prepare the car map${mapItem ? ` (${gb(mapItem.size)})` : ''}</button>`}</div>
+    <label class="toggle"><span>Keep the car map up to date with monthly map updates</span><input type="checkbox" id="carKeep" ${S.carMap ? 'checked' : ''}></label>`}
+    <h3>First-time setup on the phone</h3>
+    <ol class="note"><li>Rimal is installed outside the Play Store, so Android Auto hides it until you allow it once: open <b>Android Auto settings</b> on the phone, tap <b>Version</b> 10 times to turn on developer settings, then in the ⋮ menu → <b>Developer settings</b> tick <b>Unknown sources</b>.</li>
+    <li>Prepare the car map here (a separate copy of the street map, because the car screen is drawn by Android, not by this app window).</li>
+    <li>Plug the phone into the car (or connect wirelessly) and pick <b>Rimal</b> from the Android Auto app list.</li></ol>
+    <p class="note">Satellite imagery and terrain stay on the phone screen; the car shows the street and track map. Routes and Go To are started on the phone and appear on the car screen automatically.</p>`, {
+    prep: async () => {
+      if (!mapItem) { toast('Check for map updates first (Maps → Updates & files), then try again', 6000); return; }
+      setS('carMap', true);
+      try {
+        toast('Downloading the car map…', 4000);
+        const uri = await native.download(mapItem.url, 'car-map.pmtiles', (p) => setUpdateMsg(`Car map: ${Math.round(p * 100)}%`));
+        await native.carAdoptMap(uri); setUpdateMsg('');
+        carInfo = null; carStyleSent = null; act.log('update', 'Android Auto map prepared');
+        toast('Car map ready — connect Android Auto and open Rimal', 6000); carSheet();
+      } catch (e) { setUpdateMsg(''); toast(`Car map download failed: ${e.message || e}`, 7000); }
+    },
+    rm: async () => { if (!(await confirmBox(`Remove the car map and free ${gb(info.mapBytes)}?`))) return carSheet(); await native.carRemoveMap(); setS('carMap', false); carInfo = null; carSheet(); },
+  });
+  if ($('carKeep')) $('carKeep').onchange = (e) => setS('carMap', e.target.checked);
+}
 
 /* ---------- Hiking mode ---------- */
 let driveFields = null;
@@ -2518,6 +2590,7 @@ async function boot() {
   await restoreLive();
   document.body.classList.toggle('hiking', S.activity === 'hike');
   await loadPhotos(); refreshPhotos(); map.once('idle', refreshPhotos);
+  setInterval(carSync, 2000);
   setTimeout(() => { if (S.usbGps) startUsbGps(true); if (S.batteryDevice) startBattery(true); if (S.convoyDevice) startConvoy(true); }, 4000);
   if (!S.disclaimerOk && !window.__rimalSkipAbout) setTimeout(aboutSheet, 1500);
   updateDash();

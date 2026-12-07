@@ -48,6 +48,13 @@ export const native = {
     return null;
   },
 
+  /** Android Auto bridge. */
+  async carStatus() { if (!isNative || Capacitor.getPlatform() !== 'android') return null; try { return await RimalNative.carStatus(); } catch { return null; } },
+  carUpdate(obj) { if (!isNative || Capacitor.getPlatform() !== 'android') return; return RimalNative.carUpdate({ json: JSON.stringify(obj) }).catch(() => {}); },
+  carSetStyle(obj) { if (!isNative || Capacitor.getPlatform() !== 'android') return; return RimalNative.carSetStyle({ json: JSON.stringify(obj) }).catch(() => {}); },
+  carAdoptMap(path) { return RimalNative.carAdoptMap({ path }); },
+  carRemoveMap() { return RimalNative.carRemoveMap(); },
+
   /** USB GPS receiver (Android): status, start (calls onLine for each NMEA sentence), stop. */
   async usbGpsStatus() { if (!isNative || Capacitor.getPlatform() !== 'android') return { found: false, unsupported: true }; try { return await RimalNative.usbGpsStatus(); } catch (e) { return { found: false, error: e.message }; } },
   async usbGpsStart(onLine, baud = 9600) {

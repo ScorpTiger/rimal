@@ -60,7 +60,7 @@ export async function listRemote(repo, token) {
 }
 
 /** Download one pack version into on-device storage. Returns the stored file name. */
-export async function download(item, token, onProgress, signal) {
+export async function download(item, token, onProgress, signal, opts = {}) {
   const ext = item.name.endsWith('.json') ? 'json' : item.name.endsWith('.rrt') ? 'rrt' : 'pmtiles';
   const file = `ksa-${item.key || item.kind}-${item.version}.${ext}`;
   let stream;
@@ -79,12 +79,17 @@ export async function download(item, token, onProgress, signal) {
     const res = await fetch(Capacitor.convertFileSrc(uri));
     if (!res.ok || !res.body) throw new Error('could not read the downloaded file');
     stream = res.body;
-    cleanup = () => Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => {});
+    cleanup = async (ok) => {
+      // Android Auto keeps its own copy of the street map: hand the finished file over instead of deleting it.
+      if (ok && opts.keepForCar && item.kind === 'map') { try { await native.carAdoptMap(uri); return; } catch { /* fall through */ } }
+      await Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => {});
+    };
   } else {
     const r = await fetch(item.url, { headers: token ? headers(token, true) : {}, signal });
     if (!r.ok) throw new Error(`Download failed (${r.status})`);
     stream = r.body;
   }
+  let ok = false;
   try {
     if (ext === 'json') {
       const text = await new Response(stream).text();
@@ -93,7 +98,8 @@ export async function download(item, token, onProgress, signal) {
     } else {
       await store.writeStreamToOPFS(file, stream, Capacitor.isNativePlatform() ? 0 : item.size, (p) => onProgress?.(Capacitor.isNativePlatform() ? 0.9 + 0.1 * p : p));
     }
-  } finally { await cleanup(); }
+    ok = true;
+  } finally { await cleanup(ok); }
   return file;
 }
 
