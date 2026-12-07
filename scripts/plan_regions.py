@@ -22,7 +22,9 @@ def main():
     for f in idx['features']:
         pbf = f['properties'].get('urls', {}).get('pbf', '')
         if pbf.startswith(GEOFABRIK) and f.get('geometry'):
-            by_path[pbf[len(GEOFABRIK):].replace('-latest.osm.pbf', '')] = f
+            path = pbf[len(GEOFABRIK):].replace('-latest.osm.pbf', '').split('/')
+            if len(path) > 1 and path[-1] == path[-2]: path = path[:-1]   # "asia/india/india" -> "asia/india"
+            by_path['/'.join(path)] = f
     plan, missing = {}, []
     for r in regions:
         e = {k: r[k] for k in ('id', 'country', 'name')}
@@ -34,10 +36,11 @@ def main():
             g = shape(f['geometry'])
             e['bbox'] = [round(v, 4) for v in g.bounds]
             e['poly'] = mapping(g.simplify(0.05, preserve_topology=True))
-            e['pbf'] = GEOFABRIK + r['geofabrik'] + '-latest.osm.pbf'
+            e['pbf'] = f['properties']['urls']['pbf']
         else:
             e['bbox'] = r['bbox']; e['poly'] = mapping(box(*r['bbox']))
-            e['pbf'] = GEOFABRIK + r['pbf'] + '-latest.osm.pbf'
+            f = by_path.get(r['pbf'])
+            e['pbf'] = f['properties']['urls']['pbf'] if f else GEOFABRIK + r['pbf'] + '-latest.osm.pbf'
         plan[r['id']] = e
     if missing:
         print('::warning::Not found in the Geofabrik index (skipped): ' + ', '.join(missing))
