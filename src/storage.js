@@ -119,6 +119,8 @@ export async function loadSettings() {
       if (cur) { s[cur.key] = cur.value; cur.continue(); } else resolve();
     };
   });
+  // Esri imagery was removed (its terms do not allow offline use in other apps).
+  if (s.satSource === 'esri') { s.satSource = 'eox'; saveSetting('satSource', 'eox'); }
   return s;
 }
 export const saveSetting = (k, v) => put('settings', v, k);

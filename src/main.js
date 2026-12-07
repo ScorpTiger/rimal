@@ -2,7 +2,10 @@ import { buildReport, summary as reportSummary, noteFix, noteGpsError } from './
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol, PMTiles, FileSource, TileType } from 'pmtiles';
-import { layers as pmLayers, namedFlavor } from '@protomaps/basemaps';
+import { layers as basemapLayers, namedFlavor } from '@protomaps/basemaps';
+// Country and state border lines are left out everywhere: borders are disputed in many places and some countries
+// penalise maps that draw them differently from the official map. An off-road map does not need them.
+const pmLayers = (...a) => basemapLayers(...a).filter((l) => !l.id.startsWith('boundaries'));
 import mlcontour from 'maplibre-contour';
 import './style.css';
 import * as store from './storage.js';
@@ -76,21 +79,20 @@ demSource.setupMaplibre(maplibregl);
 let map, meMarker;
 
 function hybridize(lyr) {
-  // Keep only roads, borders and labels from the vector map, recoloured to read on top of imagery.
+  // Keep only roads and labels from the vector map, recoloured to read on top of imagery.
   const out = [];
   for (const l of lyr) {
     if (l.type === 'symbol') {
       // Lite mode: only place names and road names — POI/building/water labels cost the most to draw.
       if (S.lite && !(l.id.startsWith('places') || l.id.startsWith('roads'))) continue;
       out.push({ ...l, paint: { ...l.paint, 'text-color': '#ffffff', 'text-halo-color': 'rgba(0,0,0,0.85)', 'text-halo-width': 1.6 } });
-    } else if (l.type === 'line' && (l.id.startsWith('roads') || l.id.startsWith('boundaries'))) {
+    } else if (l.type === 'line' && l.id.startsWith('roads')) {
       if (l.id.includes('rail') || l.id.includes('runway') || l.id.includes('taxiway')) continue;
       const casing = l.id.includes('casing');
       let color = '#f6f1e7';
       if (l.id.includes('highway')) color = '#ffc85c';
       else if (l.id.includes('major')) color = '#ffe8b0';
       else if (l.id.includes('other')) color = '#ffb070';
-      else if (l.id.startsWith('boundaries')) color = '#ff9de2';
       out.push({ ...l, paint: { ...l.paint, 'line-color': casing ? 'rgba(0,0,0,0.55)' : color, 'line-opacity': casing ? 0.6 : 0.9 } });
     }
   }
@@ -1409,14 +1411,13 @@ function areaSheet() {
   };
   openSheet('Download area for offline', `
     <p class="note">Downloads what is on screen now. Source: <b>${tiles.satSource().name}</b>.</p>
-    ${srcMax < 18 ? `<p class="warnbox" style="background:rgba(232,163,61,.12);border-color:var(--accent)">This imagery source stops at zoom ${srcMax}. For zoom 15–18 (sharp enough to see tracks and bushes) switch to Esri World Imagery (personal use). <button class="btn sm" data-a="esri">Use Esri — up to zoom 18</button></p>` : ''}
+    ${srcMax < 18 ? `<p class="note">This imagery stops at zoom ${srcMax} (about 10 m per pixel): dunes, wadis and escarpments are clear; single tracks are not. The terrain layer adds slopes and contours.</p>` : ''}
     <div class="field"><label>Name</label><input type="text" id="aName" value="Area ${state.areas.length + 1}"></div>
     <label class="toggle"><span>Satellite imagery</span><input type="checkbox" id="aSat" checked></label>
     <label class="toggle"><span>Terrain (3D, shading, contours, elevation)</span><input type="checkbox" id="aDem" checked></label>
     <div class="field" style="margin-top:10px"><label>Imagery detail (max zoom)</label><div class="seg" id="aZ">${zooms.map((v) => `<button data-z="${v}" class="${v === z ? 'on' : ''}">z${v}</button>`).join('')}</div></div>
     <p id="aEst"></p>
     <div class="btns"><button class="primary" data-a="start">⬇ Start download</button></div>`, {
-    esri: () => { setS('satSource', 'esri'); tiles.configure({ satSource: 'esri' }); applyStyle(); act.log('data', 'imagery source → esri (from area download)'); areaSheet(); },
     start: () => {
       const layers = [...($('aSat').checked ? ['sat'] : []), ...($('aDem').checked ? ['dem'] : [])];
       if (!layers.length) return;
@@ -2251,8 +2252,10 @@ function moreSheet() {
 /* ---------- v4: in-app updates of the app itself ---------- */
 const APP_RELEASE = () => `https://api.github.com/repos/${S.updateRepo}/releases/tags/app-latest`;
 const ASSET = (name) => `https://github.com/${S.updateRepo}/releases/download/app-latest/${name}`;
+// The Google Play copy is updated by the Play Store; Google does not allow Play apps to install updates themselves.
+const PLAY_BUILD = import.meta.env.VITE_PLAY === '1';
 async function checkAppUpdate(manual = false) {
-  if (!S.updateRepo) return null;
+  if (PLAY_BUILD || !S.updateRepo) return null;
   const info = await native.appInfo();
   if (!info && !manual) return null; // browser / iPad: nothing to install
   let rel;
@@ -2275,6 +2278,7 @@ function showAppUpdateBanner(res) {
   $('appUpdX').onclick = () => { $('appUpd').hidden = true; setS('appUpdateDismissed', res.code); };
 }
 async function appUpdateSheet() {
+  if (PLAY_BUILD) return openSheet('App update', '<p class="note">This copy of Rimal was installed from Google Play, so the Play Store keeps it up to date. To update now, open Rimal in the Play Store and tap <b>Update</b>.</p>');
   openSheet('App update', '<p class="note">Checking…</p>');
   const r = await checkAppUpdate(true);
   const inst = r?.installed;

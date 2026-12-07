@@ -36,6 +36,8 @@ android {
             if (rimalKey.exists()) signingConfig signingConfigs.rimal
         }
         release {
+            // Google Play builds (app bundle) are signed with the same Rimal key, used as the Play upload key.
+            if (rimalKey.exists()) signingConfig signingConfigs.rimal
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

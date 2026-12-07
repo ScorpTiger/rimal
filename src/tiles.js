@@ -13,19 +13,12 @@ export const SAT_SOURCES = {
     attribution: '<a href="https://s2maps.eu">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024)',
     licence: 'Free for non-commercial use with attribution. Whole-country coverage, about 10 m per pixel — dunes, wadis and escarpments are clear; single tracks are not.',
   },
-  esri: {
-    name: 'Esri World Imagery — sub-metre',
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    maxzoom: 18,
-    attribution: 'Imagery © Esri, Maxar, Earthstar Geographics',
-    licence: 'Very sharp — individual tracks and vehicles visible. Esri’s terms of use apply to you; large offline downloads may require an ArcGIS licence.',
-  },
   custom: {
     name: 'Custom imagery URL',
     url: '',
     maxzoom: 18,
     attribution: 'Custom imagery',
-    licence: 'Any XYZ tile URL you have the right to use, e.g. https://…/{z}/{x}/{y}.jpg',
+    licence: 'Any XYZ tile URL you are licensed to use offline, e.g. your own imagery server: https://…/{z}/{x}/{y}.jpg. You are responsible for that source’s terms.',
   },
 };
 export const DEM_SOURCE = {
