@@ -125,5 +125,5 @@ jobs:
         if: steps.want.outputs.go == '1'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release list --limit 100 --json tagName --jq '.[].tagName' | grep -E "^pack-${{ matrix.kind }}-[0-9]{8}" | sort -r | tail -n +4 | \
+          gh release list --limit 500 --json tagName --jq '.[].tagName' | grep -E "^pack-${{ matrix.kind }}-[0-9]{8}" | sort -r | tail -n +4 | \
             while read t; do gh release delete "$t" --yes --cleanup-tag; done

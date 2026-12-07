@@ -63,7 +63,7 @@ export const DEFAULTS = {
   showWaypoints: true,
   demoGps: false,
   lite: true,
-  vehicleIcon: 'cruiser',
+  vehicleIcon: 'cruiser', vehicleColor: null, hikeIcon: 'man', hikeColor: '#e8742a',
   mapMode: 'hybrid',        // hybrid (satellite + roads/labels) | satellite | topo
   terrain3d: false,
   hillshade: false,
@@ -94,7 +94,7 @@ export const DEFAULTS = {
   voice: false,             // spoken navigation and warnings
   voiceRate: 1,
   appUpdateDismissed: 0,
-  packSkip: [], carMap: false, activity: 'drive', driveFields: null, usbGps: false, usbGpsBaud: 9600, batteryDevice: null, batteryType: 'lead', batteryLow: null, convoyDevice: null, convoyName: '', convoyEvery: 30, cbChannel: '', showPhotos: true, disclaimerOk: false, routingAsked: false, roadRoute: true, avoidTracks: false,
+  packSkip: [], carMap: false, activity: 'drive', driveFields: null, usbGps: false, usbGpsBaud: 9600, batteryDevice: null, batteryType: 'lead', batteryLow: null, convoyDevice: null, convoyName: '', convoyEvery: 30, cbChannel: '', showPhotos: true, disclaimerOk: false, routingAsked: false, regions: [], carRegion: null, roadRoute: true, avoidTracks: false,
   roadSnap: true,           // keep the position on the road when driving on streets
   gpsLearn: true,           // learn the GPS's bias on roads and correct it everywhere
   snapTracks: false,

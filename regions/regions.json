@@ -1,0 +1,467 @@
+{
+ "v": 1,
+ "regions": [
+  {
+   "id": "ksa",
+   "country": "Saudi Arabia",
+   "name": "Saudi Arabia",
+   "legacy": true,
+   "bbox": [
+    34.4,
+    16.2,
+    55.8,
+    32.3
+   ]
+  },
+  {
+   "id": "ae",
+   "country": "United Arab Emirates",
+   "name": "United Arab Emirates",
+   "bbox": [
+    51.4,
+    22.5,
+    56.5,
+    26.3
+   ],
+   "pbf": "asia/gcc-states"
+  },
+  {
+   "id": "qa",
+   "country": "Qatar",
+   "name": "Qatar",
+   "bbox": [
+    50.7,
+    24.4,
+    51.7,
+    26.2
+   ],
+   "pbf": "asia/gcc-states"
+  },
+  {
+   "id": "in_northern",
+   "country": "India",
+   "name": "India \u2013 North",
+   "geofabrik": "asia/india/northern-zone"
+  },
+  {
+   "id": "in_southern",
+   "country": "India",
+   "name": "India \u2013 South",
+   "geofabrik": "asia/india/southern-zone"
+  },
+  {
+   "id": "in_eastern",
+   "country": "India",
+   "name": "India \u2013 East",
+   "geofabrik": "asia/india/eastern-zone"
+  },
+  {
+   "id": "in_western",
+   "country": "India",
+   "name": "India \u2013 West",
+   "geofabrik": "asia/india/western-zone"
+  },
+  {
+   "id": "in_central",
+   "country": "India",
+   "name": "India \u2013 Central",
+   "geofabrik": "asia/india/central-zone"
+  },
+  {
+   "id": "in_northeastern",
+   "country": "India",
+   "name": "India \u2013 North-East",
+   "geofabrik": "asia/india/north-eastern-zone"
+  },
+  {
+   "id": "au_wa",
+   "country": "Australia",
+   "name": "Western Australia",
+   "bbox": [
+    112.9,
+    -35.2,
+    129.0,
+    -13.6
+   ],
+   "pbf": "australia-oceania/australia"
+  },
+  {
+   "id": "au_nt",
+   "country": "Australia",
+   "name": "Northern Territory",
+   "bbox": [
+    129.0,
+    -26.0,
+    138.0,
+    -10.9
+   ],
+   "pbf": "australia-oceania/australia"
+  },
+  {
+   "id": "au_sa",
+   "country": "Australia",
+   "name": "South Australia",
+   "bbox": [
+    129.0,
+    -38.1,
+    141.0,
+    -26.0
+   ],
+   "pbf": "australia-oceania/australia"
+  },
+  {
+   "id": "au_qld",
+   "country": "Australia",
+   "name": "Queensland",
+   "bbox": [
+    138.0,
+    -29.2,
+    153.6,
+    -9.1
+   ],
+   "pbf": "australia-oceania/australia"
+  },
+  {
+   "id": "au_nsw",
+   "country": "Australia",
+   "name": "New South Wales & ACT",
+   "bbox": [
+    141.0,
+    -37.6,
+    153.7,
+    -28.1
+   ],
+   "pbf": "australia-oceania/australia"
+  },
+  {
+   "id": "au_vic",
+   "country": "Australia",
+   "name": "Victoria",
+   "bbox": [
+    140.9,
+    -39.2,
+    150.0,
+    -33.9
+   ],
+   "pbf": "australia-oceania/australia"
+  },
+  {
+   "id": "au_tas",
+   "country": "Australia",
+   "name": "Tasmania",
+   "bbox": [
+    143.8,
+    -43.7,
+    148.5,
+    -39.5
+   ],
+   "pbf": "australia-oceania/australia"
+  },
+  {
+   "id": "us_alabama",
+   "country": "United States",
+   "name": "Alabama",
+   "geofabrik": "north-america/us/alabama"
+  },
+  {
+   "id": "us_alaska",
+   "country": "United States",
+   "name": "Alaska",
+   "geofabrik": "north-america/us/alaska"
+  },
+  {
+   "id": "us_arizona",
+   "country": "United States",
+   "name": "Arizona",
+   "geofabrik": "north-america/us/arizona"
+  },
+  {
+   "id": "us_arkansas",
+   "country": "United States",
+   "name": "Arkansas",
+   "geofabrik": "north-america/us/arkansas"
+  },
+  {
+   "id": "us_california",
+   "country": "United States",
+   "name": "California",
+   "geofabrik": "north-america/us/california"
+  },
+  {
+   "id": "us_colorado",
+   "country": "United States",
+   "name": "Colorado",
+   "geofabrik": "north-america/us/colorado"
+  },
+  {
+   "id": "us_connecticut",
+   "country": "United States",
+   "name": "Connecticut",
+   "geofabrik": "north-america/us/connecticut"
+  },
+  {
+   "id": "us_delaware",
+   "country": "United States",
+   "name": "Delaware",
+   "geofabrik": "north-america/us/delaware"
+  },
+  {
+   "id": "us_districtofcolumbia",
+   "country": "United States",
+   "name": "Washington DC",
+   "geofabrik": "north-america/us/district-of-columbia"
+  },
+  {
+   "id": "us_florida",
+   "country": "United States",
+   "name": "Florida",
+   "geofabrik": "north-america/us/florida"
+  },
+  {
+   "id": "us_georgia",
+   "country": "United States",
+   "name": "Georgia",
+   "geofabrik": "north-america/us/georgia"
+  },
+  {
+   "id": "us_hawaii",
+   "country": "United States",
+   "name": "Hawaii",
+   "geofabrik": "north-america/us/hawaii"
+  },
+  {
+   "id": "us_idaho",
+   "country": "United States",
+   "name": "Idaho",
+   "geofabrik": "north-america/us/idaho"
+  },
+  {
+   "id": "us_illinois",
+   "country": "United States",
+   "name": "Illinois",
+   "geofabrik": "north-america/us/illinois"
+  },
+  {
+   "id": "us_indiana",
+   "country": "United States",
+   "name": "Indiana",
+   "geofabrik": "north-america/us/indiana"
+  },
+  {
+   "id": "us_iowa",
+   "country": "United States",
+   "name": "Iowa",
+   "geofabrik": "north-america/us/iowa"
+  },
+  {
+   "id": "us_kansas",
+   "country": "United States",
+   "name": "Kansas",
+   "geofabrik": "north-america/us/kansas"
+  },
+  {
+   "id": "us_kentucky",
+   "country": "United States",
+   "name": "Kentucky",
+   "geofabrik": "north-america/us/kentucky"
+  },
+  {
+   "id": "us_louisiana",
+   "country": "United States",
+   "name": "Louisiana",
+   "geofabrik": "north-america/us/louisiana"
+  },
+  {
+   "id": "us_maine",
+   "country": "United States",
+   "name": "Maine",
+   "geofabrik": "north-america/us/maine"
+  },
+  {
+   "id": "us_maryland",
+   "country": "United States",
+   "name": "Maryland",
+   "geofabrik": "north-america/us/maryland"
+  },
+  {
+   "id": "us_massachusetts",
+   "country": "United States",
+   "name": "Massachusetts",
+   "geofabrik": "north-america/us/massachusetts"
+  },
+  {
+   "id": "us_michigan",
+   "country": "United States",
+   "name": "Michigan",
+   "geofabrik": "north-america/us/michigan"
+  },
+  {
+   "id": "us_minnesota",
+   "country": "United States",
+   "name": "Minnesota",
+   "geofabrik": "north-america/us/minnesota"
+  },
+  {
+   "id": "us_mississippi",
+   "country": "United States",
+   "name": "Mississippi",
+   "geofabrik": "north-america/us/mississippi"
+  },
+  {
+   "id": "us_missouri",
+   "country": "United States",
+   "name": "Missouri",
+   "geofabrik": "north-america/us/missouri"
+  },
+  {
+   "id": "us_montana",
+   "country": "United States",
+   "name": "Montana",
+   "geofabrik": "north-america/us/montana"
+  },
+  {
+   "id": "us_nebraska",
+   "country": "United States",
+   "name": "Nebraska",
+   "geofabrik": "north-america/us/nebraska"
+  },
+  {
+   "id": "us_nevada",
+   "country": "United States",
+   "name": "Nevada",
+   "geofabrik": "north-america/us/nevada"
+  },
+  {
+   "id": "us_newhampshire",
+   "country": "United States",
+   "name": "New Hampshire",
+   "geofabrik": "north-america/us/new-hampshire"
+  },
+  {
+   "id": "us_newjersey",
+   "country": "United States",
+   "name": "New Jersey",
+   "geofabrik": "north-america/us/new-jersey"
+  },
+  {
+   "id": "us_newmexico",
+   "country": "United States",
+   "name": "New Mexico",
+   "geofabrik": "north-america/us/new-mexico"
+  },
+  {
+   "id": "us_newyork",
+   "country": "United States",
+   "name": "New York",
+   "geofabrik": "north-america/us/new-york"
+  },
+  {
+   "id": "us_northcarolina",
+   "country": "United States",
+   "name": "North Carolina",
+   "geofabrik": "north-america/us/north-carolina"
+  },
+  {
+   "id": "us_northdakota",
+   "country": "United States",
+   "name": "North Dakota",
+   "geofabrik": "north-america/us/north-dakota"
+  },
+  {
+   "id": "us_ohio",
+   "country": "United States",
+   "name": "Ohio",
+   "geofabrik": "north-america/us/ohio"
+  },
+  {
+   "id": "us_oklahoma",
+   "country": "United States",
+   "name": "Oklahoma",
+   "geofabrik": "north-america/us/oklahoma"
+  },
+  {
+   "id": "us_oregon",
+   "country": "United States",
+   "name": "Oregon",
+   "geofabrik": "north-america/us/oregon"
+  },
+  {
+   "id": "us_pennsylvania",
+   "country": "United States",
+   "name": "Pennsylvania",
+   "geofabrik": "north-america/us/pennsylvania"
+  },
+  {
+   "id": "us_rhodeisland",
+   "country": "United States",
+   "name": "Rhode Island",
+   "geofabrik": "north-america/us/rhode-island"
+  },
+  {
+   "id": "us_southcarolina",
+   "country": "United States",
+   "name": "South Carolina",
+   "geofabrik": "north-america/us/south-carolina"
+  },
+  {
+   "id": "us_southdakota",
+   "country": "United States",
+   "name": "South Dakota",
+   "geofabrik": "north-america/us/south-dakota"
+  },
+  {
+   "id": "us_tennessee",
+   "country": "United States",
+   "name": "Tennessee",
+   "geofabrik": "north-america/us/tennessee"
+  },
+  {
+   "id": "us_texas",
+   "country": "United States",
+   "name": "Texas",
+   "geofabrik": "north-america/us/texas"
+  },
+  {
+   "id": "us_utah",
+   "country": "United States",
+   "name": "Utah",
+   "geofabrik": "north-america/us/utah"
+  },
+  {
+   "id": "us_vermont",
+   "country": "United States",
+   "name": "Vermont",
+   "geofabrik": "north-america/us/vermont"
+  },
+  {
+   "id": "us_virginia",
+   "country": "United States",
+   "name": "Virginia",
+   "geofabrik": "north-america/us/virginia"
+  },
+  {
+   "id": "us_washington",
+   "country": "United States",
+   "name": "Washington",
+   "geofabrik": "north-america/us/washington"
+  },
+  {
+   "id": "us_westvirginia",
+   "country": "United States",
+   "name": "West Virginia",
+   "geofabrik": "north-america/us/west-virginia"
+  },
+  {
+   "id": "us_wisconsin",
+   "country": "United States",
+   "name": "Wisconsin",
+   "geofabrik": "north-america/us/wisconsin"
+  },
+  {
+   "id": "us_wyoming",
+   "country": "United States",
+   "name": "Wyoming",
+   "geofabrik": "north-america/us/wyoming"
+  }
+ ]
+}

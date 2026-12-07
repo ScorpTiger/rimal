@@ -328,3 +328,13 @@ body.hidechrome { --tool-w: 0px; }
 .seg.tcolors button { flex: 1 0 44px; font-size: 26px; line-height: 1; }
 .seg.tcolors button.on { background: var(--panel2); box-shadow: inset 0 0 0 3px var(--accent); }
 .seg.tcolors input[type=color] { flex: 1 0 56px; min-height: 48px; border: 0; padding: 6px; background: transparent; }
+details.ctry { border-bottom: 1px solid var(--line); padding: 6px 0; }
+details.ctry > summary { cursor: pointer; padding: 8px 2px; font-size: 16px; list-style: revert; }
+details.ctry > summary small { opacity: .7; margin-left: 6px; }
+.vpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.vpick button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: inherit; min-height: 96px; }
+.vpick button span { width: 44px; height: 60px; display: block; }
+.vpick button span svg { width: 100%; height: 100%; }
+.vpick button small { font-size: 11px; line-height: 1.2; text-align: center; opacity: .85; }
+.vpick button.on { box-shadow: inset 0 0 0 3px var(--accent); }
+.me.hiker { width: 52px; height: 52px; }

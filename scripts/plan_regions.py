@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Resolve regions/regions.json into a build plan: bounding box, simplified outline and OSM source per region.
+
+    python3 scripts/plan_regions.py all plan.json            # every region
+    python3 scripts/plan_regions.py us_texas,in_south plan.json
+
+Regions with a "geofabrik" path take their outline and .osm.pbf from Geofabrik's index; the others use their
+own bounding box and cut road data out of a larger Geofabrik extract ("pbf"). Prints the matrix of region ids
+to build as JSON on the last line (for GitHub Actions).
+"""
+import json, sys, urllib.request
+from shapely.geometry import shape, box, mapping
+
+GEOFABRIK = 'https://download.geofabrik.de/'
+
+
+def main():
+    want, out = sys.argv[1], sys.argv[2]
+    regions = json.load(open('regions/regions.json'))['regions']
+    idx = json.load(urllib.request.urlopen(GEOFABRIK + 'index-v1.json', timeout=120))
+    by_path = {}
+    for f in idx['features']:
+        pbf = f['properties'].get('urls', {}).get('pbf', '')
+        if pbf.startswith(GEOFABRIK) and f.get('geometry'):
+            by_path[pbf[len(GEOFABRIK):].replace('-latest.osm.pbf', '')] = f
+    plan, missing = {}, []
+    for r in regions:
+        e = {k: r[k] for k in ('id', 'country', 'name')}
+        if r.get('legacy'):
+            e['bbox'] = r['bbox']; e['poly'] = mapping(box(*r['bbox'])); e['legacy'] = True
+        elif r.get('geofabrik'):
+            f = by_path.get(r['geofabrik'])
+            if not f: missing.append(r['geofabrik']); continue
+            g = shape(f['geometry'])
+            e['bbox'] = [round(v, 4) for v in g.bounds]
+            e['poly'] = mapping(g.simplify(0.05, preserve_topology=True))
+            e['pbf'] = GEOFABRIK + r['geofabrik'] + '-latest.osm.pbf'
+        else:
+            e['bbox'] = r['bbox']; e['poly'] = mapping(box(*r['bbox']))
+            e['pbf'] = GEOFABRIK + r['pbf'] + '-latest.osm.pbf'
+        plan[r['id']] = e
+    if missing:
+        print('::warning::Not found in the Geofabrik index (skipped): ' + ', '.join(missing))
+    json.dump(plan, open(out, 'w'))
+    ids = [i for i, e in plan.items() if not e.get('legacy') and (want == 'all' or i in want.split(','))]
+    print(f'{len(ids)} regions to build')
+    print(json.dumps(ids))
+
+
+if __name__ == '__main__':
+    main()

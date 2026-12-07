@@ -1,0 +1,126 @@
+name: Build region map packs (outside Saudi Arabia)
+
+# One release per region per build: "region-<id>-<YYYYMMDD>" with the street map, terrain, satellite overview
+# and road directions of that region. A final step writes regions-index.json (release "packs-index"), which the
+# app reads to list regions and find their files. Saudi Arabia is built by "Build offline map packs".
+on:
+  schedule:
+    - cron: "41 3 3 * *"   # monthly, two days after the Saudi packs
+  workflow_dispatch:
+    inputs:
+      regions:
+        description: "Region ids, comma separated (see regions/regions.json), or 'all'"
+        default: "all"
+      index_only:
+        description: "Only rebuild the index (no map builds)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      ids: ${{ steps.p.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - id: p
+        run: |
+          pip install --quiet shapely
+          python scripts/plan_regions.py "${{ github.event.inputs.regions || 'all' }}" plan.json | tee plan.log
+          if [ "${{ github.event.inputs.index_only }}" = "true" ]; then echo 'ids=[]' >> "$GITHUB_OUTPUT"; else echo "ids=$(tail -1 plan.log)" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        with: { name: plan, path: plan.json }
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.ids != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 6   # be gentle with the free imagery and map servers
+      matrix:
+        region: ${{ fromJson(needs.plan.outputs.ids) }}
+    env:
+      R: ${{ matrix.region }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: plan }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Tools
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          pip install --quiet pmtiles requests osmium numpy
+          gh release download --repo protomaps/go-pmtiles --pattern '*Linux_x86_64.tar.gz' --output pmtiles.tgz
+          tar xzf pmtiles.tgz pmtiles
+          python3 - <<'PY'
+          import json, os
+          e = json.load(open('plan.json'))[os.environ['R']]
+          json.dump({'type': 'Feature', 'properties': {}, 'geometry': e['poly']}, open('region.geojson', 'w'))
+          with open(os.environ['GITHUB_ENV'], 'a') as f:
+              f.write(f"BBOX={','.join(str(v) for v in e['bbox'])}\nPBF={e['pbf']}\nNAME={e['name']}\n")
+          PY
+          echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_ENV"
+
+      - name: Street and track map
+        run: |
+          for i in $(seq 0 21); do
+            d=$(date -u -d "-$i day" +%Y%m%d)
+            if curl -sfI "https://build.protomaps.com/$d.pmtiles" >/dev/null; then src="https://build.protomaps.com/$d.pmtiles"; break; fi
+          done
+          [ -n "$src" ] || { echo "No Protomaps build found"; exit 1; }
+          # Full detail (zoom 15) where it fits GitHub's 2 GB file limit, else one zoom level less.
+          for z in 15 14 13; do
+            rm -f map.pmtiles
+            ./pmtiles extract "$src" map.pmtiles --region=region.geojson --maxzoom=$z --download-threads=8
+            s=$(stat -c%s map.pmtiles); echo "zoom $z: $s bytes"
+            [ "$s" -lt 1950000000 ] && break
+          done
+          mv map.pmtiles "$R-map-$date.pmtiles"
+
+      - name: Terrain
+        run: python scripts/build_raster_pack.py --kind terrain --out "$R-terrain-$date.pmtiles" --maxzoom 10 --bbox "$BBOX"
+
+      - name: Satellite overview
+        run: python scripts/build_raster_pack.py --kind satellite --out "$R-satellite-$date.pmtiles" --maxzoom 10 --bbox "$BBOX"
+
+      - name: Road directions
+        run: |
+          curl -sfL --retry 3 -o src.osm.pbf "$PBF"
+          ls -lh src.osm.pbf
+          python scripts/build_routing_pack.py src.osm.pbf "$R-routing-$date.rrt" --bbox "$BBOX"
+          rm src.osm.pbf
+
+      - name: Publish release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          ls -lh $R-*-$date.*
+          tag="region-$R-$date"
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" $R-*-$date.* --title "Rimal maps: $NAME ($date)" --latest=false \
+            --notes "Offline maps for $NAME: street & track map, terrain, satellite overview and road directions. Installed by Rimal (Maps → Regions). Map data © OpenStreetMap contributors (ODbL); imagery Sentinel-2 cloudless by EOX (non-commercial use); terrain Mapzen / AWS."
+          # keep the newest two builds of this region
+          gh release list --limit 300 --json tagName --jq '.[].tagName' | grep -E "^region-$R-[0-9]{8}$" | sort -r | tail -n +3 | \
+            while read t; do gh release delete "$t" --yes --cleanup-tag; done
+
+  index:
+    needs: [plan, build]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: plan }
+      - name: Write and publish regions-index.json
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          python3 scripts/build_index.py "${{ github.repository }}" plan.json regions-index.json
+          gh release view packs-index >/dev/null 2>&1 || gh release create packs-index --title "Rimal region index" --latest=false --notes "List of map regions for the Rimal app (regions-index.json)."
+          gh release upload packs-index regions-index.json --clobber

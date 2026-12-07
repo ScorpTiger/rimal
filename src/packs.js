@@ -5,27 +5,35 @@ import { native } from './native.js';
 // kind = map | terrain | satellite | poi
 // The newest two versions of every pack are kept on the device: if the new one is damaged or missing an area,
 // the previous one is still there and is used automatically.
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { FileTransfer } from '@capacitor/file-transfer';
 import * as store from './storage.js';
 
 export const KINDS = { map: 'Street & track map', terrain: 'Terrain (3D, hillshade, contours)', satellite: 'Satellite overview (zoom 10)', poi: 'Places & POIs (search)', routing: 'Road directions (turn-by-turn on roads)' };
 const REGIONS = { nw: 'north-west', ne: 'north-east', sw: 'south-west', se: 'south-east' };
-/** Human label for a pack key such as "map" or "satellite-nw". */
+// Regions outside Saudi Arabia: key "<region>/<kind>", file "<region>-<kind>-<YYYYMMDD>.<ext>" (see build-regions.yml).
+const REGION_NAMES = {};
+export function setRegionNames(list) { for (const r of list || []) REGION_NAMES[r.id] = r.name; }
+export const regionOfKey = (key) => (key.includes('/') ? key.split('/')[0] : 'ksa');
+const RFILE = /^([a-z]{2}(?:_[a-z0-9]+)?)-(map|terrain|satellite|routing)-(\d{8})/;
+/** Human label for a pack key such as "map", "satellite-nw" or "us_texas/map". */
 export function label(key) {
+  if (key.includes('/')) { const [r, k] = key.split('/'); return `${REGION_NAMES[r] || r}: ${(KINDS[k] || k).replace(/ \(zoom 10\)/, '')}`; }
   const [kind, region] = key.split('-');
   if (kind === 'satellite' && region) return `Satellite, ${REGIONS[region] || region} KSA (zoom 13)`;
   return KINDS[kind] || key;
 }
 /** Pack key from a stored file name: ksa-satellite-nw-20261124.pmtiles → satellite-nw */
-export const keyOfFile = (name, kind) => (/^ksa-/.test(name) ? name.replace(/^ksa-/, '').replace(/\.(pmtiles|json|rrt)$/i, '').replace(/-\d{8}.*$/, '').replace(/^vector$/, 'map') : kind === 'vector' ? 'map' : kind);
+export const keyOfFile = (name, kind) => (RFILE.test(name) && !/^ksa-/.test(name) ? `${name.match(RFILE)[1]}/${name.match(RFILE)[2]}` : /^ksa-/.test(name) ? name.replace(/^ksa-/, '').replace(/\.(pmtiles|json|rrt)$/i, '').replace(/-\d{8}.*$/, '').replace(/^vector$/, 'map') : kind === 'vector' ? 'map' : kind);
 export const KEEP_VERSIONS = 2;
 
 export const versionOf = (name) => (name.match(/(\d{8})/) || [])[1] || '00000000';
 export function kindOfFile(name, meta = {}) {
   const n = name.toLowerCase();
   if (meta.rimal_kind) return meta.rimal_kind;
+  const rf = n.match(RFILE);
+  if (rf && rf[1] !== 'ksa') return rf[2] === 'map' ? 'vector' : rf[2];
   if (/\.rrt$/.test(n) || /routing/.test(n)) return 'routing';
   if (/terrain|dem|elev/.test(n)) return 'terrain';
   if (/sat|imagery|aerial|ortho/.test(n)) return 'satellite';
@@ -38,9 +46,58 @@ function headers(token, binary) {
   return h;
 }
 
-/** Ask GitHub which pack versions exist. Returns the newest per kind. */
+/** The list of map regions (regions-index.json, rebuilt with the packs). Cached for offline use. */
+export async function fetchIndex(repo) {
+  const url = `https://github.com/${repo}/releases/download/packs-index/regions-index.json`;
+  let data;
+  if (Capacitor.isNativePlatform()) {
+    const r = await CapacitorHttp.get({ url, responseType: 'json', connectTimeout: 20000, readTimeout: 30000 });
+    if (r.status !== 200) throw new Error('HTTP ' + r.status);
+    data = typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
+  } else {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    data = await r.json();
+  }
+  if (!data?.regions) throw new Error('region list unreadable');
+  await store.put('kv', data, 'regionsIndex');
+  setRegionNames(data.regions);
+  return data;
+}
+export async function cachedIndex() {
+  const d = await store.get('kv', 'regionsIndex').catch(() => null);
+  if (d?.regions) setRegionNames(d.regions);
+  return d?.regions ? d : null;
+}
+/** Region containing a point: inside its outline, the smallest one wins. */
+export function regionAt(index, lon, lat) {
+  const inside = (ring) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) c = !c; } return c; };
+  const polys = (g) => (g?.type === 'Polygon' ? [g.coordinates] : g?.type === 'MultiPolygon' ? g.coordinates : []);
+  let best = null, bestA = Infinity;
+  for (const r of index?.regions || []) {
+    const b = r.bbox; if (!b || lon < b[0] || lon > b[2] || lat < b[1] || lat > b[3]) continue;
+    if (r.poly && !polys(r.poly).some((p) => inside(p[0]))) continue;
+    const a = (b[2] - b[0]) * (b[3] - b[1]);
+    if (a < bestA) { best = r; bestA = a; }
+  }
+  return best;
+}
+/** Every pack file of the index as download items, keyed like installed files. */
+export function remoteFromIndex(index) {
+  const out = {};
+  for (const r of index?.regions || []) {
+    for (const [k, p] of Object.entries(r.packs || {})) {
+      const key = r.id === 'ksa' ? k : `${r.id}/${k}`;
+      out[key] = { key, kind: k.split('-')[0], area: r.id, version: p.version, size: p.size, name: p.name, url: p.url };
+    }
+  }
+  return out;
+}
+
+/** Ask GitHub which pack versions exist (the region index, or the release list before the first index). Newest per pack. */
 export async function listRemote(repo, token) {
-  const r = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=40`, { headers: headers(token) });
+  if (!token) { try { return remoteFromIndex(await fetchIndex(repo)); } catch { /* no index yet: read the releases */ } }
+  const r = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`, { headers: headers(token) });
   if (r.status === 404) throw new Error(token ? 'Repository not found' : 'Repository not found — if it is private, add an access token');
   if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
   const releases = await r.json();
@@ -53,7 +110,7 @@ export async function listRemote(repo, token) {
     const [, kind, region, version] = m;
     const key = region ? `${kind}-${region}` : kind;
     if (!newest[key] || newest[key].version < version) {
-      newest[key] = { key, kind, region, version, size: asset.size, name: asset.name, url: token ? asset.url : asset.browser_download_url, notes: rel.name, published: rel.published_at };
+      newest[key] = { key, kind, area: 'ksa', version, size: asset.size, name: asset.name, url: token ? asset.url : asset.browser_download_url, notes: rel.name, published: rel.published_at };
     }
   }
   return newest;
@@ -62,7 +119,7 @@ export async function listRemote(repo, token) {
 /** Download one pack version into on-device storage. Returns the stored file name. */
 export async function download(item, token, onProgress, signal, opts = {}) {
   const ext = item.name.endsWith('.json') ? 'json' : item.name.endsWith('.rrt') ? 'rrt' : 'pmtiles';
-  const file = `ksa-${item.key || item.kind}-${item.version}.${ext}`;
+  const file = item.area && item.area !== 'ksa' ? `${item.area}-${item.kind}-${item.version}.${ext}` : `ksa-${item.key || item.kind}-${item.version}.${ext}`;
   let stream;
   let cleanup = async () => {};
   if (Capacitor.isNativePlatform()) {

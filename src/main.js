@@ -15,7 +15,7 @@ import { GPS } from './gps.js';
 import { parseGPX, toGPX } from './gpx.js';
 import { native } from './native.js';
 import { Attitude, gaugeSVG } from './sensors.js';
-import { CRUISER_SVG, ARROW_SVG } from './vehicle.js';
+import { VEHICLES, HIKERS, COLORS, vehicleSVG, hikerSVG, markerFor } from './vehicle.js';
 import * as act from './activity.js';
 import { RoadMatcher, BiasLearner } from './matcher.js';
 import { writePMTiles } from './pmwriter.js';
@@ -196,25 +196,20 @@ function updateNoMapHint() {
   const hasStreetMap = Object.values(state.maps).some((m) => m.kind === 'vector');
   $('noMap').hidden = hasStreetMap || state.noMapDismissed;
   if (hasStreetMap || state.noMapDismissed) return;
-  if (outsideKSA()) {
-    $('noMap').querySelector('h2').textContent = 'You are outside Saudi Arabia';
-    $('noMapText').innerHTML = 'Rimal’s ready-made offline packs cover Saudi Arabia only. Here, the satellite map loads online; to keep it for offline use, move the map to where you will drive and use <b>Maps → Satellite &amp; areas → Download this area</b>.';
-    $('noMapDl').hidden = true; $('noMapProg').textContent = ''; return;
-  }
-  $('noMapDl').hidden = false; $('noMap').querySelector('h2').textContent = 'Maps not downloaded yet';
+  const busy = !!state.update.busy;
   const online = navigator.onLine !== false;
-  $('noMapText').innerHTML = state.update.busy
-    ? 'Downloading the offline maps of Saudi Arabia (about 1.3 GB). Keep Rimal open — you can drive meanwhile.'
-    : online
-      ? 'This screen has internet: download the offline maps of Saudi Arabia now (about 1.3 GB, once). After that Rimal works with no internet at all.'
-      : '<b>No internet on this screen.</b> Connect it once to Wi-Fi or your phone’s hotspot, then tap Download — or copy the map files from the GitHub Releases page to a USB stick and import them. GPS, trips and navigation already work.';
-  // Some packs are in, but not the street map: say exactly what's missing.
-  const kinds = new Set(Object.values(state.maps).map((m) => m.kind));
-  if (kinds.size) {
-    $('noMap').querySelector('h2').textContent = 'Street map not installed yet';
-    $('noMapText').innerHTML = `Installed: <b>${[...kinds].map((k) => ({ satellite: 'satellite imagery', terrain: 'terrain', routing: 'road directions' }[k] || k)).join(', ')}</b>. Missing: the street &amp; track map <b>ksa-map.pmtiles</b> (956 MB). Import it from USB, or tap Download.${state.lastImportFail ? `<br><span style="color:#ffb020">Last import: ${esc(state.lastImportFail)}</span>` : ''}`;
-  }
-  $('noMapDl').disabled = !!state.update.busy;
+  const here = state.fix && state.index ? packs.regionAt(state.index, state.fix.lon, state.fix.lat) : null;
+  $('noMap').querySelector('h2').textContent = busy ? 'Downloading your maps' : 'Choose your offline maps';
+  $('noMapDl').hidden = false;
+  $('noMapDl').textContent = here && !wantedRegions().has(here.id) ? `⬇ Download ${here.name}` : '🌍 Choose regions';
+  $('noMapDl').disabled = busy;
+  $('noMapText').innerHTML = busy
+    ? 'Keep Rimal open while the maps download. GPS, trips and navigation already work.'
+    : !online
+      ? '<b>No internet on this screen.</b> Connect once to Wi-Fi or a hotspot to download the maps for where you drive. GPS, trips and navigation already work. The satellite view loads online and is kept for offline use.'
+      : here
+        ? `You are in <b>${esc(here.name)}</b>. Download its street map, terrain, satellite overview and road directions (${gb(Object.values(here.packs || {}).reduce((t, p) => t + (p.size || 0), 0))}, once). After that Rimal works with no internet at all.`
+        : 'Pick the regions where you drive: Rimal downloads each one once, then works with no internet at all. Until then the satellite view loads online.';
   $('noMapProg').textContent = state.update.msg || state.update.lastError || '';
 }
 
@@ -279,9 +274,13 @@ async function loadMaps() {
   }
   const byNewest = (k) => Object.values(state.maps).filter((m) => m.kind === k).sort((a, b) => b.version.localeCompare(a.version));
   // Vector base: the user's choice if it still opens, else the newest, else the previous (automatic fallback).
+  // One street map and one road graph per region (Saudi Arabia, a US state, an Indian zone…): the newest of each.
+  const newestPer = (k) => { const out = {}; for (const m of byNewest(k)) { const r = packs.regionOfKey(packs.keyOfFile(m.name, m.kind)); if (!out[r]) out[r] = m; } return Object.values(out); };
+  state.regionMaps = newestPer('vector');
+  state.routers = newestPer('routing');
   const vec = byNewest('vector');
-  if (!S.baseMap || !state.maps[S.baseMap] || S.autoBase !== false) S.baseMap = vec[0]?.name || null;
-  state.router = byNewest('routing')[0]?.router || null;
+  if (!S.baseMap || !state.maps[S.baseMap] || S.autoBase !== false) S.baseMap = (pickByPosition(state.regionMaps) || vec[0])?.name || null;
+  state.router = (pickByPosition(state.routers) || state.routers[0])?.router || null;
   tiles.setPacks('sat', byNewest('satellite').map((m) => ({ name: m.name, pm: m.pm, minZoom: m.minZoom, maxZoom: m.maxZoom })));
   tiles.setPacks('dem', byNewest('terrain').map((m) => ({ name: m.name, pm: m.pm, minZoom: m.minZoom, maxZoom: m.maxZoom })));
   const poi = await packs.latestPOI();
@@ -289,13 +288,48 @@ async function loadMaps() {
   state.poiVersion = poi?.version || null;
 }
 
+/* ---------- regions: the pack that covers where you are ---------- */
+function hereLL() {
+  if (state.fix) return [state.fix.lon, state.fix.lat];
+  if (map) { const c = map.getCenter(); return [c.lng, c.lat]; }
+  return null;
+}
+// The installed pack whose area holds the current position (or map centre); the smallest area wins.
+function pickByPosition(list) {
+  const p = hereLL(); if (!p || !list?.length) return null;
+  let best = null, bestA = Infinity;
+  for (const m of list) {
+    const b = m.bounds || m.router?.index?.bbox; if (!b) continue;
+    if (p[0] < b[0] || p[0] > b[2] || p[1] < b[1] || p[1] > b[3]) continue;
+    const a = (b[2] - b[0]) * (b[3] - b[1]);
+    if (a < bestA) { best = m; bestA = a; }
+  }
+  return best;
+}
+// Driving or panning into another installed region switches the street map and road directions to it.
+let regionCheckAt = 0;
+function updateActiveRegion(force) {
+  if (!force && Date.now() - regionCheckAt < 4000) return;
+  regionCheckAt = Date.now();
+  const r = pickByPosition(state.routers);
+  if (r && r.router !== state.router) { state.router = r.router; act.log('data', `road directions: ${r.name}`); }
+  if (S.autoBase === false || (state.regionMaps || []).length < 2) return;
+  const m = pickByPosition(state.regionMaps);
+  if (m && m.name !== S.baseMap) { S.baseMap = m.name; store.saveSetting('baseMap', S.baseMap); act.log('data', `street map: ${m.name}`); applyStyle(); }
+}
+// Regions the user has chosen to keep offline. Saudi Arabia counts as chosen when its maps are already installed.
+function wantedRegions() {
+  const set = new Set(S.regions || []);
+  if (Object.values(state.maps).some((m) => /^ksa-/.test(m.name)) || state.poiVersion) set.add('ksa');
+  return set;
+}
+const regionName = (id) => state.index?.regions?.find((r) => r.id === id)?.name || (id === 'ksa' ? 'Saudi Arabia' : id);
+
 /* ---------- automatic updates ---------- */
 async function checkUpdates(manual = false) {
   if (state.update.busy) return manual && toast('Already updating…');
   if (!S.updateRepo) { if (manual) toast('Set the map update source first (Maps → Updates)'); return; }
   if (!manual && !packs.connectionOk(S.autoUpdate)) return;
-  // Packs are Saudi-only: never download them automatically for someone driving elsewhere.
-  if (!manual && outsideKSA() && !Object.values(state.maps).length) { act.log('update', 'outside Saudi Arabia — automatic map download skipped'); return; }
   tiles.resetOnline(); // a slow satellite tile shouldn't block the update check
   if (!tiles.isOnline()) { if (manual) toast('No internet — keeping your current offline maps'); return; }
   state.update.busy = true; setUpdateMsg('Checking for map updates…');
@@ -303,20 +337,23 @@ async function checkUpdates(manual = false) {
     const remote = await packs.listRemote(S.updateRepo, S.updateToken);
     S.lastUpdateCheck = Date.now(); store.saveSetting('lastUpdateCheck', S.lastUpdateCheck);
     state.remote = remote;
+    state.index = (await packs.cachedIndex()) || state.index;
+    const wanted = wantedRegions();
     const installed = installedVersions();
     // A pack copied in by USB keeps the published file name (no date); it is the same file if the size matches.
     const sameFile = (r) => Object.values(state.maps).some((m) => m.version === '00000000' && packs.keyOfFile(m.name, m.kind) === r.key && m.size === r.size);
     // Packs the user switched off (e.g. far-away satellite regions on a small car screen) are left out.
     // Road directions are big and optional: ask once before the first download.
-    if (remote.routing && !installed.routing && !S.routingAsked) showRoutingOffer(remote.routing);
-    const todo = Object.values(remote).filter((r) => (!installed[r.key] || installed[r.key][0] < r.version) && !sameFile(r) && !(S.packSkip || []).includes(r.key) && (r.key !== 'routing' || S.routingAsked));
+    if (wanted.has('ksa') && remote.routing && !installed.routing && !S.routingAsked) showRoutingOffer(remote.routing);
+    // Only regions the user chose (Maps → Regions) are downloaded; nothing is fetched on a first start.
+    const todo = Object.values(remote).filter((r) => wanted.has(r.area || 'ksa') && (!installed[r.key] || installed[r.key][0] < r.version) && !sameFile(r) && !(S.packSkip || []).includes(r.key) && (r.key !== 'routing' || S.routingAsked));
     if (!todo.length) { setUpdateMsg(''); if (manual) toast('Maps are up to date'); return; }
     let changed = false;
     for (const item of todo) {
       const label = packs.label(item.key);
       try {
         setUpdateMsg(`Downloading ${label} (${item.version})…`);
-        const file = await packs.download(item, S.updateToken, (p) => setUpdateMsg(`Updating ${label}: ${Math.round(p * 100)}%`), undefined, { keepForCar: !!S.carMap });
+        const file = await packs.download(item, S.updateToken, (p) => setUpdateMsg(`Updating ${label}: ${Math.round(p * 100)}%`), undefined, { keepForCar: !!S.carMap && (item.area || 'ksa') === (S.carRegion || 'ksa') });
         if (item.kind !== 'poi') {
           const meta = await registerMap(file).catch(() => null);
           if (!meta) { await store.deleteMapFile(file); throw new Error('the downloaded file is damaged'); }
@@ -331,13 +368,14 @@ async function checkUpdates(manual = false) {
     }
     if (changed) {
       await packs.prune(Object.values(state.maps).map((m) => ({ name: m.name, kind: m.kind })));
-      await loadMaps(); applyStyle();
+      await loadMaps(); applyStyle(); updateNoMapHint();
+      if (!$('sheet').hidden && $('sheetTitle').textContent === 'Map regions') regionSheet();
     }
   } catch (e) {
     console.warn('Update check failed', e?.message || e);
     state.update.lastError = String(e?.message || e);
     if (manual) toast(`Update check failed: ${e.message}`, 6000);
-  } finally { state.update.busy = false; setUpdateMsg(''); if (!$('sheet').hidden && $('sheetTitle').textContent === 'Maps & layers') mapsSheet(); }
+  } finally { state.update.busy = false; setUpdateMsg(''); updateNoMapHint(); if (!$('sheet').hidden && $('sheetTitle').textContent === 'Maps & layers') mapsSheet(); }
 }
 function installedVersions() {
   const v = {};
@@ -401,6 +439,7 @@ function gpsCorrectionText() {
 
 let lastGpsLog = 0;
 function onFix(f) {
+  if (state.regionMaps?.length > 1 || state.routers?.length > 1) updateActiveRegion();
   noteFix(f);
   f = correctFix(f);
   if (!state.fix || Date.now() - lastGpsLog > 15000) { lastGpsLog = Date.now(); act.log('gps', state.fix ? 'fix' : 'first fix', { lon: f.lon, lat: f.lat, rawLon: f.raw?.lon, rawLat: f.raw?.lat, snapped: f.snapped, bias: bias?.current()?.map(Math.round), acc: Math.round(f.acc), kmh: f.speed != null ? Math.round(f.speed * 3.6) : null, hdg: f.heading != null ? Math.round(f.heading) : null, alt: f.alt != null ? Math.round(f.alt) : null }); }
@@ -415,8 +454,7 @@ function onFix(f) {
 
   if (!meMarker) {
     const el = document.createElement('div');
-    el.className = S.vehicleIcon === 'arrow' ? 'me' : 'me car';
-    el.innerHTML = S.vehicleIcon === 'arrow' ? ARROW_SVG : CRUISER_SVG;
+    [el.innerHTML, el.className] = markerFor(S);
     meMarker = new maplibregl.Marker({ element: el, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat([f.lon, f.lat]).addTo(map);
   }
   meMarker.setLngLat([f.lon, f.lat]);
@@ -751,6 +789,7 @@ async function planRoad(n, me, reroute = false) {
   n.planning = true; n.lastPlan = Date.now();
   const t0 = performance.now();
   try {
+    updateActiveRegion(true);
     const res = await state.router.route(me, n.target, { avoidTracks: !!S.avoidTracks });
     if (state.nav !== n) return;
     const straight = distance(me, n.target);
@@ -820,7 +859,7 @@ function routingOfferSheet(item) {
   });
 }
 async function removeRouting(ask) {
-  const files = Object.values(state.maps).filter((m) => m.kind === 'routing');
+  const files = Object.values(state.maps).filter((m) => m.kind === 'routing' && packs.keyOfFile(m.name, m.kind) === 'routing');
   if (!files.length) return;
   const total = files.reduce((t, m) => t + (m.size || 0), 0);
   if (ask && !(await confirmBox(`Remove road directions from this unit and free ${gb(total)}? Go To will use the straight line again.`))) return mapsSheet();
@@ -1297,7 +1336,7 @@ async function restoreBackup(b) {
   if (!(await confirmBox(`Restore backup from ${new Date(b.at).toLocaleString()}? Trips and waypoints are merged with what is on this device.`))) return;
   for (const t of b.tracks || []) { await store.put('tracks', t); if (!state.tracks.some((x) => x.id === t.id)) state.tracks.push(t); }
   for (const w of b.waypoints || []) { await store.put('waypoints', w); if (!state.waypoints.some((x) => x.id === w.id)) state.waypoints.push(w); }
-  for (const k of ['units', 'coordFormat', 'fields', 'fuelRange', 'pitchWarn', 'rollWarn', 'updateRepo', 'satSource', 'mapMode', 'lang', 'tankL', 'odometer', 'voice', 'tint', 'tintDim', 'roadSnap', 'gpsLearn', 'vehicleIcon', 'tripPeople', 'tripDays', 'packSkip', 'roadRoute', 'avoidTracks', 'routingAsked']) if (b.settings?.[k] != null) setS(k, b.settings[k]);
+  for (const k of ['units', 'coordFormat', 'fields', 'fuelRange', 'pitchWarn', 'rollWarn', 'updateRepo', 'satSource', 'mapMode', 'lang', 'tankL', 'odometer', 'voice', 'tint', 'tintDim', 'roadSnap', 'gpsLearn', 'vehicleIcon', 'vehicleColor', 'hikeIcon', 'hikeColor', 'tripPeople', 'tripDays', 'packSkip', 'roadRoute', 'avoidTracks', 'routingAsked', 'regions']) if (b.settings?.[k] != null) setS(k, b.settings[k]);
   // Fuel log, service checklist and trip checklist (backups from version 4.1 on).
   for (const [k, v] of Object.entries(b.kv || {})) {
     if (k === 'fuellog') { const cur = (await store.get('kv', 'fuellog')) || []; const ids = new Set(cur.map((x) => x.id)); await store.put('kv', [...cur, ...v.filter((x) => !ids.has(x.id))], 'fuellog'); }
@@ -1316,6 +1355,7 @@ async function mapsSheet() {
   const ss = tiles.SAT_SOURCES;
   const tab = {
     view: `
+      <div class="btns" style="margin:0 0 12px"><button class="primary" data-a="regions">🌍 Map regions — ${[...wantedRegions()].map(regionName).join(', ') || 'none yet'}</button></div>
       <div class="field"><label>Map view</label>${segHtml('mapMode', [['hybrid', '🛰 Satellite + roads'], ['satellite', '🛰 Satellite only'], ['topo', '🗺 Topo map']])}</div>
       <label class="toggle"><span>3D terrain</span><input type="checkbox" id="m3d" ${S.terrain3d ? 'checked' : ''}></label>
       <label class="toggle"><span>Terrain shading (hillshade)</span><input type="checkbox" id="mHill" ${S.hillshade ? 'checked' : ''}></label>
@@ -1338,9 +1378,9 @@ async function mapsSheet() {
       <div class="field"><label>Update source (GitHub repository “owner/name”)</label><input type="text" id="uRepo" value="${esc(S.updateRepo)}" placeholder="yourname/rimal"></div>
       <div class="field"><label>Access token (only for a private repository)</label><input type="text" id="uTok" value="${S.updateToken ? '••••••••' : ''}" placeholder="optional"></div>
       <div class="field"><label>Automatic updates</label>${segHtml('autoUpdate', [['wifi', 'On Wi-Fi'], ['any', 'Any connection'], ['off', 'Off']])}</div>
-      <div class="btns" style="margin-bottom:12px"><button class="primary" data-a="check">⟳ Check for updates now</button><button class="btn" data-a="import">📁 Import map files from USB</button></div>
+      <div class="btns" style="margin-bottom:12px"><button class="primary" data-a="regions">🌍 Map regions</button><button class="btn" data-a="check">⟳ Check for updates now</button><button class="btn" data-a="import">📁 Import map files from USB</button></div>
       <p class="note">${state.update.msg || (S.lastUpdateCheck ? 'Last checked ' + new Date(S.lastUpdateCheck).toLocaleString() : 'Not checked yet')}</p>
-      ${[...new Set([...Object.keys(packs.KINDS), ...Object.keys(state.remote || {}), ...Object.keys(inst)])].sort().map((k) => {
+      ${[...new Set([...(wantedRegions().has('ksa') ? Object.keys(packs.KINDS) : []), ...Object.keys(state.remote || {}).filter((k) => wantedRegions().has(state.remote[k].area || 'ksa')), ...Object.keys(inst)])].sort().map((k) => {
         const v = inst[k] || []; const r = state.remote?.[k];
         const skip = (S.packSkip || []).includes(k);
         if (k === 'routing' && !S.routingAsked && !v.length) return `<div class="row"><div class="grow"><div class="title">${packs.label(k)}</div><div class="sub">Optional${r ? ` · ${gb(r.size)} download` : ''} · directions along roads and streets, spoken turn by turn</div></div><button class="primary sm" data-a="routeoffer">Choose…</button></div>`;
@@ -1355,6 +1395,7 @@ async function mapsSheet() {
     ${tab[mapsTab]}
     <div class="progress" id="mProg" hidden><div></div></div>`, {
     mtab: (id) => { mapsTab = id; mapsSheet(); },
+    regions: () => regionSheet(),
     set: (id) => { const [k, v] = id.split(':'); setS(k, v === 'true' ? true : v === 'false' ? false : v, ['mapMode', 'night', 'lang'].includes(k)); mapsSheet(); },
     area: () => areaSheet(),
     aview: (id) => { const a = state.areas.find((x) => x.id === id); closeSheet(); unfollow(); map.fitBounds([[a.bbox[0], a.bbox[1]], [a.bbox[2], a.bbox[3]]]); },
@@ -1819,9 +1860,57 @@ async function carSync() {
     recording: state.rec.active, tripText: state.rec.active ? fmtDist(state.rec.dist, S.units) : '', units: S.units,
   });
 }
+/* ---------- map regions (worldwide packs) ---------- */
+async function addRegion(id) {
+  const set = new Set(S.regions || []); set.add(id); setS('regions', [...set]);
+  state.noMapDismissed = false; act.log('update', `region added: ${id}`);
+  toast(`Downloading ${regionName(id)}…`, 4000);
+  await checkUpdates(true);
+}
+async function removeRegion(id) {
+  const files = Object.values(state.maps).filter((m) => packs.regionOfKey(packs.keyOfFile(m.name, m.kind)) === id && (id !== 'ksa' || /^ksa-/.test(m.name)));
+  const total = files.reduce((t, m) => t + (m.size || 0), 0);
+  if (!(await confirmBox(`Remove ${esc(regionName(id))} from this unit${total ? ` and free ${gb(total)}` : ''}? Your trips and waypoints there are kept.`))) return regionSheet();
+  const set = new Set(S.regions || []); set.delete(id); setS('regions', [...set]);
+  for (const m of files) await store.deleteMapFile(m.name);
+  if (id === 'ksa') { for (const k of (await store.getAllKeys('kv')).filter((k) => String(k).startsWith('poi:'))) await store.del('kv', k); state.poiVersion = null; setPOIs([]); }
+  act.log('data', `region removed: ${id} (${gb(total)})`);
+  await loadMaps(); applyStyle(); updateNoMapHint(); regionSheet();
+}
+async function regionSheet() {
+  if (!state.index) state.index = await packs.cachedIndex();
+  if (!state.index && S.updateRepo) {
+    openSheet('Map regions', '<p class="note">Loading the list of regions…</p>');
+    try { state.index = await packs.fetchIndex(S.updateRepo); } catch (e) { return openSheet('Map regions', `<p class="warnbox">Could not load the list of regions (${esc(e.message)}). Connect to the internet and try again.</p><div class="btns"><button class="btn" data-a="re">Try again</button></div>`, { re: regionSheet }); }
+  }
+  const regs = state.index?.regions || [];
+  const wanted = wantedRegions();
+  const inst = new Set(Object.values(state.maps).map((m) => packs.regionOfKey(packs.keyOfFile(m.name, m.kind))));
+  const here = state.fix ? packs.regionAt(state.index, state.fix.lon, state.fix.lat) : null;
+  const size = (r) => Object.entries(r.packs || {}).filter(([k]) => k !== 'poi' || r.id === 'ksa').reduce((t, [, p]) => t + (p.size || 0), 0);
+  const row = (r) => {
+    const on = wanted.has(r.id), have = inst.has(r.id);
+    const status = have ? (on ? 'Installed · updated monthly' : 'Installed') : on ? (state.update.busy ? 'Downloading…' : 'Waiting to download') : `${gb(size(r))} download`;
+    return `<div class="row"><div class="grow"><div class="title">${esc(r.name)}${here?.id === r.id ? ' · <b>you are here</b>' : ''}</div><div class="sub">${status}</div></div>${on || have ? `<button class="btn sm danger" data-a="rm" data-id="${r.id}">Remove</button>` : `<button class="primary sm" data-a="add" data-id="${r.id}">⬇ Download</button>`}</div>`;
+  };
+  const byCountry = {};
+  for (const r of regs) (byCountry[r.country] ||= []).push(r);
+  const countries = Object.keys(byCountry).sort((a, b) => (byCountry[b].some((r) => wanted.has(r.id) || r.id === here?.id) - byCountry[a].some((r) => wanted.has(r.id) || r.id === here?.id)) || a.localeCompare(b));
+  openSheet('Map regions', `
+    <p class="note">Download the regions where you drive or hike. Each one holds the street &amp; track map, terrain, a satellite overview and road directions, and is updated monthly. Rimal switches to the right region by itself as you move.</p>
+    ${here && !wanted.has(here.id) ? `<div class="btns"><button class="primary" data-a="add" data-id="${here.id}">⬇ Download ${esc(here.name)} (${gb(size(here))}) — where you are</button></div>` : ''}
+    <p class="note">${state.update.msg || ''}</p>
+    ${regs.length ? countries.map((c) => `<details class="ctry" ${byCountry[c].some((r) => wanted.has(r.id) || r.id === here?.id) || countries.length < 3 ? 'open' : ''}><summary><b>${esc(c)}</b> <small>${byCountry[c].length > 1 ? byCountry[c].length + ' regions' : ''}</small></summary>${byCountry[c].map(row).join('')}</details>`).join('') : '<p class="note">No regions are published yet.</p>'}
+    <p class="note">Other countries can be added on request. Outside these regions the satellite view still loads online, and <b>Maps → Satellite &amp; areas → Download this area</b> keeps any area for offline use.</p>`, {
+    add: (id) => { if (S.autoUpdate === 'off') setS('autoUpdate', 'any'); addRegion(id); regionSheet(); },
+    rm: (id) => removeRegion(id),
+  });
+}
+
 async function carSheet() {
   const info = native.isNative ? await native.carStatus() : null;
-  const mapItem = state.remote?.map;
+  const carReg = (pickByPosition(state.regionMaps) ? packs.regionOfKey(packs.keyOfFile(pickByPosition(state.regionMaps).name, 'vector')) : null) || S.carRegion || 'ksa';
+  const mapItem = state.remote?.[carReg === 'ksa' ? 'map' : `${carReg}/map`];
   const have = info?.mapBytes > 0;
   openSheet('Android Auto', `
     <p>Rimal can run on a car screen through <b>Android Auto</b>: your phone draws Rimal’s own offline street map on the car display, with your position, the trip you are recording, your route and turn card, waypoints, convoy cars and a 3D <b>Qibla</b> button.</p>
@@ -1836,7 +1925,7 @@ async function carSheet() {
     <p class="note">Satellite imagery and terrain stay on the phone screen; the car shows the street and track map. Routes and Go To are started on the phone and appear on the car screen automatically.</p>`, {
     prep: async () => {
       if (!mapItem) { toast('Check for map updates first (Maps → Updates & files), then try again', 6000); return; }
-      setS('carMap', true);
+      setS('carMap', true); setS('carRegion', carReg);
       try {
         toast('Downloading the car map…', 4000);
         const uri = await native.download(mapItem.url, 'car-map.pmtiles', (p) => setUpdateMsg(`Car map: ${Math.round(p * 100)}%`));
@@ -1863,7 +1952,7 @@ async function setActivity(mode) {
     setS('fields', ['trip', 'pace', 'elapsed', 'ascent'].filter((k) => FIELDS[k]).concat(['alt', 'time']).filter((k, i, a) => FIELDS[k] && a.indexOf(k) === i).slice(0, (S.fields || []).length || 4));
   } else if (S.driveFields) setS('fields', S.driveFields);
   act.log('rec', `switched to ${mode === 'hike' ? 'hiking' : 'driving'} mode`);
-  document.body.classList.toggle('hiking', mode === 'hike');
+  document.body.classList.toggle('hiking', mode === 'hike'); refreshMeMarker();
   renderFields(); updateDash();
   if (map.getLayer('current')) { const h = mode === 'hike'; map.setPaintProperty('current', 'line-color', h ? '#ff7a00' : '#e5000b'); map.setPaintProperty('current', 'line-dasharray', h ? [0.01, 2] : [1, 0]); map.setPaintProperty('current-casing', 'line-opacity', h ? 0 : 1); }
   if (mode === 'hike') { toast('🥾 Hiking mode — tap ● Record to track your walk as a dotted line', 6000); if (!state.rec.active) startRecording(); }
@@ -2386,14 +2475,6 @@ async function serviceSheet() {
   if (keep) scroller().forEach((e, k) => { if (e) e.scrollTop = keep[k]; });
 }
 
-/* ---------- v4: Saudi-only map packs ---------- */
-const KSA_BOX = [34.4, 16.3, 55.7, 32.2];
-const inKSA = (lon, lat) => lon >= KSA_BOX[0] && lon <= KSA_BOX[2] && lat >= KSA_BOX[1] && lat <= KSA_BOX[3];
-function outsideKSA() {
-  const f = state.fix; if (!f || S.demoGps) return false;
-  return !inKSA(f.lon, f.lat);
-}
-
 /* ---------- Field-test report ---------- */
 function reportSheet() {
   openSheet('Test report', `
@@ -2413,6 +2494,24 @@ function reportSheet() {
 }
 
 /* ---------- Settings ---------- */
+function refreshMeMarker() { if (!meMarker) return; const el = meMarker.getElement(); [el.innerHTML, el.className] = markerFor(S); }
+function iconPicker(label, p, list, draw, cur, color) {
+  return `<div class="field"><label>${label}</label><div class="vpick" id="${p}Pick">${list.map(([k, n]) => `<button data-v="${k}" class="${cur === k ? 'on' : ''}" aria-label="${n}"><span>${draw(k)}</span><small>${n}</small></button>`).join('')}</div>
+    <div class="seg tcolors" id="${p}Color" style="margin-top:8px">${COLORS.map((c) => `<button data-c="${c}" class="${c === color ? 'on' : ''}" aria-label="colour ${c}" style="color:${c}">●</button>`).join('')}<input type="color" id="${p}ColorAny" title="Any colour" value="${/^#[0-9a-f]{6}$/i.test(color || '') ? color : '#ffffff'}"></div></div>`;
+}
+function bindIconPicker(p, typeKey, colorKey, draw) {
+  const pick = $(p + 'Pick'), col = $(p + 'Color'); if (!pick) return;
+  const apply = (type, color) => {
+    if (type) setS(typeKey, type);
+    if (color) { setS(colorKey, color); pick.querySelectorAll('button').forEach((b) => (b.querySelector('span').innerHTML = draw(b.dataset.v, color))); }
+    pick.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === S[typeKey]));
+    col.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.c === S[colorKey]));
+    refreshMeMarker();
+  };
+  pick.onclick = (e) => { const b = e.target.closest('button'); if (b) apply(b.dataset.v); };
+  col.onclick = (e) => { const b = e.target.closest('button'); if (b) apply(null, b.dataset.c); };
+  $(p + 'ColorAny').oninput = (e) => apply(null, e.target.value);
+}
 function settingsSheet() {
   openSheet('Settings', `
     <div class="field"><label>Units</label>${segHtml('units', [['metric', 'Metric (km, m)'], ['imperial', 'Imperial (mi, ft)']])}</div>
@@ -2421,7 +2520,8 @@ function settingsSheet() {
     <div class="field"><label>Arrival radius</label>${segHtml('arrivalRadius', [[25, '25 m'], [50, '50 m'], [100, '100 m'], [250, '250 m']])}</div>
     <div class="field"><label>Speed alert</label>${segHtml('speedAlert', [[0, 'Off'], [60, '60'], [80, '80'], [100, '100'], [120, '120'], [140, '140 km/h']])}</div>
     <div class="field"><label>Track detail (point spacing)</label>${segHtml('minPointDist', [[3, 'High · 3 m'], [8, 'Normal · 8 m'], [20, 'Low · 20 m']])}</div>
-    <div class="field"><label>Position icon</label>${segHtml('vehicleIcon', [['cruiser', '🚙 My Land Cruiser'], ['arrow', '➤ Arrow']])}</div>
+    ${iconPicker('Your vehicle on the map (driving)', 'v', VEHICLES, (t) => vehicleSVG(t, S.vehicleColor), S.vehicleIcon || 'cruiser', S.vehicleColor)}
+    ${iconPicker('You on the map (hiking mode)', 'h', HIKERS, (t) => hikerSVG(t, S.hikeColor), S.hikeIcon || 'man', S.hikeColor || '#e8742a')}
     <label class="toggle"><span><b>Night-vision screen</b> (quick switch: ☾ button on the map)</span><input type="checkbox" id="sTintOn" ${S.redMode ? 'checked' : ''}></label>
     ${tintControls()}
     <label class="toggle"><span><b>Lite mode</b> — faster on car screens (fewer labels, no contours or 3D, lower drawing resolution)</span><input type="checkbox" id="sLite" ${S.lite ? 'checked' : ''}></label>
@@ -2445,9 +2545,10 @@ function settingsSheet() {
     vtest: () => say('In 2 kilometres, Elephant Rock, heading north-east', true),
     set: (id) => {
       const [k, v] = id.split(':'); setS(k, isNaN(+v) ? v : +v); updateDash(); settingsSheet();
-      if (k === 'vehicleIcon' && meMarker) { const el = meMarker.getElement(); el.className = v === 'arrow' ? 'me' : 'me car'; el.innerHTML = v === 'arrow' ? ARROW_SVG : CRUISER_SVG; }
     },
   });
+  bindIconPicker('v', 'vehicleIcon', 'vehicleColor', vehicleSVG);
+  bindIconPicker('h', 'hikeIcon', 'hikeColor', hikerSVG);
   $('sAuto').onchange = (e) => setS('autoRecord', e.target.checked);
   $('sTintOn').onchange = (e) => setRedMode(e.target.checked);
   $('sVoice').onchange = (e) => { setS('voice', e.target.checked); if (e.target.checked) say('Voice guidance on', true); };
@@ -2518,6 +2619,8 @@ async function boot() {
   [state.tracks, state.waypoints, state.areas] = await withTimeout(Promise.all([store.getAll('tracks'), store.getAll('waypoints'), store.getAll('areas')]), 8000, 'Loading trips', [[], [], []]);
   marks.trips = Math.round(performance.now());
   await withTimeout(loadMaps(), 12000, 'Opening offline maps', null);
+  state.index = await packs.cachedIndex().catch(() => null);
+  if (window.__rimalTestRegions && !(S.regions || []).length) S.regions = window.__rimalTestRegions; // automated tests only
   marks.maps = Math.round(performance.now());
 
   map = new maplibregl.Map({
@@ -2537,7 +2640,7 @@ async function boot() {
   // Keep the map credits folded into the (i) button so they don't cover the map on phones.
   map.once('load', () => document.querySelectorAll('.maplibregl-compact-show').forEach((el) => el.classList.remove('maplibregl-compact-show')));
   updateNoMapHint();
-  window.__rimal = { matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, checkAppUpdate, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
+  window.__rimal = { matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, checkAppUpdate, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
 
   // Log map errors as readable text (default handler prints "[object Object]" in Android logs).
   let mapErrs = 0;
@@ -2573,7 +2676,11 @@ async function boot() {
   $('bMore').onclick = moreSheet;
   $('noMapLater').onclick = () => { state.noMapDismissed = true; updateNoMapHint(); toast('Maps → Updates & files whenever you are ready'); };
   $('noMapBtn').onclick = () => { mapsTab = 'updates'; mapsSheet(); };
-  $('noMapDl').onclick = () => { if (S.autoUpdate === 'off' || S.autoUpdate === 'wifi') setS('autoUpdate', 'any'); checkUpdates(true); };
+  map.on('moveend', () => updateActiveRegion());
+  $('noMapDl').onclick = () => {
+    const here = state.fix && state.index ? packs.regionAt(state.index, state.fix.lon, state.fix.lat) : null;
+    if (here && !wantedRegions().has(here.id)) { if (S.autoUpdate === 'off') setS('autoUpdate', 'any'); addRegion(here.id); } else regionSheet();
+  };
   $('navStop').onclick = stopNav;
   $('planUndo').onclick = () => { state.plan?.points.pop(); refreshPlan(); renderPlanBar(); };
   $('planSave').onclick = savePlan;
