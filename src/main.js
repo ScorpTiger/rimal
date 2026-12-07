@@ -1829,7 +1829,7 @@ async function carSheet() {
     <div class="btns">${have ? '<button class="btn danger" data-a="rm">Remove car map</button>' : `<button class="primary" data-a="prep">⬇ Prepare the car map${mapItem ? ` (${gb(mapItem.size)})` : ''}</button>`}</div>
     <label class="toggle"><span>Keep the car map up to date with monthly map updates</span><input type="checkbox" id="carKeep" ${S.carMap ? 'checked' : ''}></label>`}
     <h3>First-time setup on the phone</h3>
-    <ol class="note"><li>Rimal is installed outside the Play Store, so Android Auto hides it until you allow it once: open <b>Android Auto settings</b> on the phone, tap <b>Version</b> 10 times to turn on developer settings, then in the ⋮ menu → <b>Developer settings</b> tick <b>Unknown sources</b>.</li>
+    <ol class="note"><li><b>Install Rimal through Google Play.</b> Android Auto only shows map apps that came from Google Play; its “Unknown sources” switch does not cover them. A copy installed from the APK file works on the phone and on Android car screens (head units), but not through Android Auto. Rimal can be installed from a private Google Play test link, which needs no public listing.</li>
     <li>Prepare the car map here (a separate copy of the street map, because the car screen is drawn by Android, not by this app window).</li>
     <li>Plug the phone into the car (or connect wirelessly) and pick <b>Rimal</b> from the Android Auto app list.</li></ol>
     <p class="note">Satellite imagery and terrain stay on the phone screen; the car shows the street and track map. Routes and Go To are started on the phone and appear on the car screen automatically.</p>`, {
