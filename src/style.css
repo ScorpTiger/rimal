@@ -324,3 +324,7 @@ body.hidechrome { --tool-w: 0px; }
 .q3kaaba { position: absolute; left: -18px; top: -214px; width: 36px; height: 36px; background: #111; border: 3px solid #d4af37; border-radius: 3px; transform: translateZ(14px); box-shadow: 0 10px 10px rgba(0,0,0,.5); }
 .q3kaaba i { position: absolute; left: 0; right: 0; top: 8px; height: 6px; background: #d4af37; }
 .q3car { position: absolute; left: 50%; top: 50%; width: 30px; height: 50px; margin: -25px 0 0 -15px; border-radius: 10px 10px 6px 6px; background: var(--fg); opacity: .85; box-shadow: 0 0 0 3px rgba(0,0,0,.4); }
+.seg.tcolors { flex-wrap: wrap; }
+.seg.tcolors button { flex: 1 0 44px; font-size: 26px; line-height: 1; }
+.seg.tcolors button.on { background: var(--panel2); box-shadow: inset 0 0 0 3px var(--accent); }
+.seg.tcolors input[type=color] { flex: 1 0 56px; min-height: 48px; border: 0; padding: 6px; background: transparent; }

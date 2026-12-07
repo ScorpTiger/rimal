@@ -32,6 +32,7 @@ const $ = (id) => document.getElementById(id);
 act.install(); // start the activity recorder before anything else can go wrong
 const esc = (s) => String(s ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
 const TRACK_COLORS = ['#ff5a1f', '#2f9bff', '#c04cff', '#18b37e', '#ffd60a', '#ff3b8d', '#00c2d6'];
+const TRACK_PICK = [...TRACK_COLORS, '#e5000b', '#00e5ff', '#ffffff', '#111111'];
 
 let S; // settings
 const state = {
@@ -222,7 +223,7 @@ function trackFeature(t) {
   const starts = t.segStarts && t.segStarts.length > 1 ? t.segStarts : null;
   if (!starts) return line(t.coords, { color: t.color, id: t.id, kind: t.kind || 'trip', hike: t.activity === 'hike' });
   const parts = starts.map((s, i) => t.coords.slice(s, starts[i + 1] ?? t.coords.length).map((c) => [c[0], c[1]])).filter((p) => p.length > 1);
-  return { type: 'Feature', properties: { color: t.color, id: t.id, kind: t.kind || 'trip' }, geometry: { type: 'MultiLineString', coordinates: parts } };
+  return { type: 'Feature', properties: { color: t.color, id: t.id, kind: t.kind || 'trip', hike: t.activity === 'hike' }, geometry: { type: 'MultiLineString', coordinates: parts } };
 }
 function circle(center, radius, n = 96) { const c = []; for (let i = 0; i <= n; i++) c.push(destination(center, (i * 360) / n, radius)); return c; }
 
@@ -1138,6 +1139,7 @@ function tripDetail(t) {
   const avg = s.moving ? s.dist / s.moving : null;
   openSheet(t.kind === 'route' ? 'Route' : 'Trip', `
     <div class="field"><label>Name</label><input type="text" id="tName"></div>
+    <div class="field"><label>Colour on the map</label><div class="seg tcolors" id="tColor">${TRACK_PICK.map((c) => `<button data-c="${c}" aria-label="colour ${c}" style="color:${c}">●</button>`).join('')}<input type="color" id="tColorAny" title="Any colour" value="${/^#[0-9a-f]{6}$/i.test(t.color || '') ? t.color : '#ff5a1f'}"></div></div>
     <div class="grid stats">
       <div class="cell"><label>Distance</label><b>${fmtDist(s.dist ?? pathLength(t.coords), S.units)}</b></div>
       <div class="cell"><label>Moving time</label><b>${fmtDuration(s.moving)}</b></div>
@@ -1175,6 +1177,13 @@ function tripDetail(t) {
     },
   });
   $('tName').value = t.name; $('tNotes').value = t.notes || '';
+  // Colour changes apply and save straight away.
+  const seg = $('tColor');
+  const mark = () => seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.c.toLowerCase() === String(t.color || '').toLowerCase()));
+  const setColor = async (c) => { t.color = c; mark(); const x = state.tracks.find((y) => y.id === t.id); if (x && x !== t) x.color = c; await store.put('tracks', t); refreshOverlays(); };
+  seg.onclick = (e) => { const c = e.target.closest('button')?.dataset.c; if (c) setColor(c); };
+  $('tColorAny').oninput = (e) => setColor(e.target.value);
+  mark();
 }
 
 /* ---------- import / export ---------- */
@@ -2524,7 +2533,7 @@ async function boot() {
   // Keep the map credits folded into the (i) button so they don't cover the map on phones.
   map.once('load', () => document.querySelectorAll('.maplibregl-compact-show').forEach((el) => el.classList.remove('maplibregl-compact-show')));
   updateNoMapHint();
-  window.__rimal = { matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, checkAppUpdate, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, setActivity, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
+  window.__rimal = { matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, checkAppUpdate, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
 
   // Log map errors as readable text (default handler prints "[object Object]" in Android logs).
   let mapErrs = 0;

@@ -270,6 +270,7 @@ st += [P('6. Recording trips', h1),
        ] + B(['Distance, moving time, total time, average and maximum speed, climb, number of legs.',
               'An <b>elevation profile</b> of the whole drive.',
               'Name and notes (who came, conditions, where you camped…).',
+              '<b>Colour on the map</b>: tap a colour dot (or the last box for any colour) and the line changes straight away. This works for recorded trips, planned routes and imported tracks, including old ones.',
               'Buttons: <b>Show on map</b>, <b>TrackBack</b>, <b>Follow</b>, <b>Continue this trip next time</b>, show/hide on map, <b>Export GPX</b>, <b>Delete</b>.']) + [
        Table([[Image(IMG('recording.jpg'), 8.2 * cm, 8.2 * cm * 720 / 1280), Image(IMG('trackback.jpg'), 8.2 * cm, 8.2 * cm * 720 / 1280)]], colWidths=[8.4 * cm, 8.4 * cm]),
        P('Left: recording a trip (red line). Right: TrackBack guiding back to the start along the trip (pink).', caption),
