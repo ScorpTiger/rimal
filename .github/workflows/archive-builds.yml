@@ -1,0 +1,32 @@
+name: Archive old app builds
+# One-off helper: copies every stored app build (Actions artifact) into a DRAFT release
+# ("build-archive"), which only repository owners can see, so they can be backed up and
+# then removed from GitHub.
+on:
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Download every stored app build
+        run: |
+          mkdir out
+          gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" \
+            -q '.artifacts[] | select(.expired|not) | select(.name=="Rimal-OffRoad-APK") | [.id, .created_at, .workflow_run.head_sha] | @tsv' > list.tsv
+          while IFS=$'\t' read -r id ts sha; do
+            n="Rimal-$(echo "$ts" | tr -d ':' | cut -c1-17)-${sha:0:7}.apk"
+            gh api "repos/$REPO/actions/artifacts/$id/zip" > a.zip
+            unzip -p a.zip Rimal-OffRoad.apk > "out/$n"
+          done < list.tsv
+          ls out | wc -l
+      - name: Put them in a draft release
+        run: |
+          gh release delete build-archive -R "$REPO" -y 2>/dev/null || true
+          gh release create build-archive -R "$REPO" --draft --title "Old app builds (private backup)" \
+            --notes "Private draft: every stored app build, for the owner's records." out/*.apk
