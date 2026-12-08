@@ -43,6 +43,11 @@ def main():
             f = by_path.get(r['geofabrik'])
             if not f: missing.append(r['geofabrik']); continue
             g = shape(f['geometry'])
+            if g.bounds[2] - g.bounds[0] > 180:
+                # Crosses the 180° line (Alaska's outer Aleutians): keep the side with most of the land,
+                # otherwise the box would wrap round the whole world.
+                west, east = g.intersection(box(-180, -90, 0, 90)), g.intersection(box(0, -90, 180, 90))
+                g = west if west.area >= east.area else east
             e['bbox'] = [round(v, 4) for v in g.bounds]
             e['poly'] = mapping(g.simplify(0.05, preserve_topology=True))
             e['pbf'] = f['properties']['urls']['pbf']
