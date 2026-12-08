@@ -2,6 +2,10 @@
 
 Newest first. Builds that only changed internal test or build tools are not listed.
 
+## 4.0.75 – 2026-12-08
+### New
+- The phone's Back button now works inside Rimal: it goes back to the previous screen, then closes it, then leaves route planning. On the map, press Back twice to send Rimal to the background; a trip being recorded or a route being followed keeps running.
+
 ## 4.0.74 – 2026-12-08
 ### New
 - Remote off switch: if a feature ever has to stop (for example for legal reasons), the Rimal owner can switch it off for everyone without waiting for them to update. Navigation, trips and maps already on your phone always keep working.
