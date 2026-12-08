@@ -17,7 +17,11 @@ GEOFABRIK = 'https://download.geofabrik.de/'
 def main():
     want, out = sys.argv[1], sys.argv[2]
     regions = json.load(open('regions/regions.json'))['regions']
-    for attempt in range(6):   # Geofabrik is sometimes briefly unreachable from the build machines
+    import os
+    if os.path.exists('geofabrik-index.json'):
+        idx = json.load(open('geofabrik-index.json'))
+    else:
+      for attempt in range(6):   # Geofabrik is sometimes briefly unreachable from the build machines
         try:
             idx = json.load(urllib.request.urlopen(GEOFABRIK + 'index-v1.json', timeout=120)); break
         except OSError as e:

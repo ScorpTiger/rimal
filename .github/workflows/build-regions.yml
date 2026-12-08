@@ -31,6 +31,9 @@ jobs:
       - id: p
         run: |
           pip install --quiet shapely
+          set -o pipefail
+          # Fetch the Geofabrik index with curl (IPv4, retries): Python alone sometimes finds no route to it.
+          curl -4 -sfL --retry 8 --retry-delay 20 --retry-all-errors -o geofabrik-index.json https://download.geofabrik.de/index-v1.json
           python scripts/plan_regions.py "${{ github.event.inputs.regions || 'all' }}" plan.json | tee plan.log
           if [ "${{ github.event.inputs.index_only }}" = "true" ]; then echo 'ids=[]' >> "$GITHUB_OUTPUT"; else echo "ids=$(tail -1 plan.log)" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@v4
@@ -93,7 +96,7 @@ jobs:
 
       - name: Road directions
         run: |
-          curl -sfL --retry 6 --retry-delay 30 --retry-all-errors -o src.osm.pbf "$PBF"
+          curl -4 -sfL --retry 6 --retry-delay 30 --retry-all-errors -o src.osm.pbf "$PBF"
           ls -lh src.osm.pbf
           python scripts/build_routing_pack.py src.osm.pbf "$R-routing-$date.rrt" --bbox="$BBOX"
           rm src.osm.pbf
