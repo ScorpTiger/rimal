@@ -1020,11 +1020,43 @@ function editWaypoint(w) {
    Sheets
    ========================================================= */
 let sheetHandlers = {};
+// Screens opened from another screen are remembered, so the phone's Back button returns to the previous
+// one. The previous screen's own elements are kept (not re-drawn), so what was typed or chosen stays.
+const sheetStack = [];
 function openSheet(title, html, handlers = {}) {
-  if ($('sheetTitle').textContent !== title || $('sheet').hidden) act.log('screen', `open “${title}”`);
+  const cur = $('sheetTitle').textContent, open = !$('sheet').hidden;
+  if (cur !== title || !open) act.log('screen', `open “${title}”`);
+  const back = sheetStack.findIndex((e) => e.title === title);
+  if (back >= 0) sheetStack.length = back;               // reopening an earlier screen: drop what came after it
+  else if (open && cur && cur !== title && !resolveDialog) {
+    const frag = document.createDocumentFragment();
+    while ($('sheetBody').firstChild) frag.appendChild($('sheetBody').firstChild);
+    sheetStack.push({ title: cur, frag, handlers: sheetHandlers });
+  }
   $('sheetTitle').textContent = title; $('sheetBody').innerHTML = html; sheetHandlers = handlers; $('sheet').hidden = false;
 }
-function closeSheet() { $('sheet').hidden = true; $('sheetBody').innerHTML = ''; sheetHandlers = {}; resolveDialog?.(null); }
+function closeSheet() { sheetStack.length = 0; $('sheet').hidden = true; $('sheetBody').innerHTML = ''; sheetHandlers = {}; resolveDialog?.(null); }
+/** Back one screen; returns false when no screen is open. */
+function sheetBack() {
+  if ($('sheet').hidden) return false;
+  if (resolveDialog) { closeSheet(); return true; }      // a question box: Back = cancel
+  const prev = sheetStack.pop();
+  if (!prev) { closeSheet(); return true; }
+  act.log('screen', `back to “${prev.title}”`);
+  $('sheetTitle').textContent = prev.title; $('sheetBody').replaceChildren(prev.frag); sheetHandlers = prev.handlers;
+  return true;
+}
+/* The phone's Back button: previous screen → close → leave the planning bar → (twice) send Rimal to the
+   background. Rimal keeps running there, so a trip being recorded or a route being followed continues. */
+let backArmedAt = 0;
+async function onBackButton() {
+  if (sheetBack()) return;
+  if (!$('planBar').hidden) return $('planClose').click();
+  if (Date.now() - backArmedAt < 2500) { backArmedAt = 0; act.log('app', 'back: to background'); try { (await import('@capacitor/app')).App.minimizeApp(); } catch { /* not on Android */ } return; }
+  backArmedAt = Date.now();
+  toast(state.rec?.active || state.nav ? 'Press Back again to leave Rimal — recording and navigation keep running' : 'Press Back again to leave Rimal');
+}
+if (native.isNative) import('@capacitor/app').then(({ App }) => App.addListener('backButton', onBackButton)).catch((e) => console.warn('Back button', e));
 $('sheetClose').onclick = closeSheet;
 $('sheet').addEventListener('click', (e) => {
   if (e.target === $('sheet')) return closeSheet();
@@ -2704,7 +2736,7 @@ async function boot() {
   // Keep the map credits folded into the (i) button so they don't cover the map on phones.
   map.once('load', () => document.querySelectorAll('.maplibregl-compact-show').forEach((el) => el.classList.remove('maplibregl-compact-show')));
   updateNoMapHint();
-  window.__rimal = { remote, refreshRemote, matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, checkAppUpdate, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, sosSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
+  window.__rimal = { remote, refreshRemote, onBackButton, sheetBack, appUpdateSheet, matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, checkAppUpdate, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, sosSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
 
   // Log map errors as readable text (default handler prints "[object Object]" in Android logs).
   let mapErrs = 0;

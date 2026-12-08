@@ -221,7 +221,7 @@ st += [P('4. The main screen', h1),
            'Map buttons on the right: compass, map view, ☾ night-vision and follow-me. Zoom with two fingers.',
            'Everything stays clear of Android’s status bar and navigation buttons.']), 12.2),
        Spacer(1, 6),
-       side(IMG('phone-more.jpg'), 4.6, [P('Hide the buttons', h3), P('<b>Tap the map once</b> to hide the buttons and see more map; <b>tap again</b> to bring them back. Taps on waypoints and places, long-press, drag, pinch and double-tap zoom work as before. Navigation and warnings stay visible. This works on the car screen too — the map widens when the toolbar hides.', body)], 12.2),
+       side(IMG('phone-more.jpg'), 4.6, [P('Hide the buttons', h3), P('<b>Tap the map once</b> to hide the buttons and see more map; <b>tap again</b> to bring them back. Taps on waypoints and places, long-press, drag, pinch and double-tap zoom work as before. Navigation and warnings stay visible. This works on the car screen too — the map widens when the toolbar hides.', body), P('The Back button', h3), P('The phone’s <b>Back</b> button (or back gesture) goes back to the previous screen, then closes it, and leaves route planning. On the map, press <b>Back twice</b> to send Rimal to the background — a trip being recorded or a route being followed keeps running. Open Rimal again from the app list or the notification.', body)], 12.2),
        P('Gestures', h2)] + B([
        '<b>Drag</b> to move the map (Rimal stops following you; tap ◎ to follow again).',
        '<b>Pinch</b> to zoom, <b>two-finger twist</b> to rotate, <b>two-finger drag up/down</b> to tilt in 3D.',
