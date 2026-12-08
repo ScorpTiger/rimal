@@ -8,7 +8,7 @@ Regions with a "geofabrik" path take their outline and .osm.pbf from Geofabrik's
 own bounding box and cut road data out of a larger Geofabrik extract ("pbf"). Prints the matrix of region ids
 to build as JSON on the last line (for GitHub Actions).
 """
-import json, sys, urllib.request
+import json, sys, time, urllib.request
 from shapely.geometry import shape, box, mapping
 
 GEOFABRIK = 'https://download.geofabrik.de/'
@@ -17,7 +17,12 @@ GEOFABRIK = 'https://download.geofabrik.de/'
 def main():
     want, out = sys.argv[1], sys.argv[2]
     regions = json.load(open('regions/regions.json'))['regions']
-    idx = json.load(urllib.request.urlopen(GEOFABRIK + 'index-v1.json', timeout=120))
+    for attempt in range(6):   # Geofabrik is sometimes briefly unreachable from the build machines
+        try:
+            idx = json.load(urllib.request.urlopen(GEOFABRIK + 'index-v1.json', timeout=120)); break
+        except OSError as e:
+            if attempt == 5: raise
+            print(f'Geofabrik index not reachable ({e}); retrying in 30 s', file=sys.stderr); time.sleep(30)
     by_path = {}
     for f in idx['features']:
         pbf = f['properties'].get('urls', {}).get('pbf', '')
