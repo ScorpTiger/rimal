@@ -81,6 +81,7 @@ jobs:
           python3 docs/manual/build_manual.py "4.0.${{ github.run_number }}" Rimal-User-Manual.pdf notes.json
 
       - name: Publish APK + manual (Releases → "Rimal app"; the app updates itself from here)
+        if: github.ref == 'refs/heads/main'   # test builds from other branches only check that the app compiles
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -100,6 +101,7 @@ jobs:
           commit: ${{ github.sha }}"
 
       - name: Move the notes into CHANGELOG.md
+        if: github.ref == 'refs/heads/main'   # test builds from other branches only check that the app compiles
         run: |
           python3 scripts/release_notes.py "4.0.${{ github.run_number }}" --rotate
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

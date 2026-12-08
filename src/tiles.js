@@ -10,8 +10,8 @@ export const SAT_SOURCES = {
     name: 'Sentinel-2 cloudless 2024 (EOX) — 10 m, free',
     url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg',
     maxzoom: 14,
-    attribution: '<a href="https://s2maps.eu">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024)',
-    licence: 'Free for non-commercial use with attribution. Whole-country coverage, about 10 m per pixel — dunes, wadis and escarpments are clear; single tracks are not.',
+    attribution: 'EOxCloudless <a href="https://cloudless.eox.at">cloudless.eox.at</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)',
+    licence: 'Free for non-commercial use with attribution (CC BY-NC-SA 4.0). Whole-country coverage, about 10 m per pixel — dunes, wadis and escarpments are clear; single tracks are not.',
   },
   custom: {
     name: 'Custom imagery URL',

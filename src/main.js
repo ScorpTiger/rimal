@@ -12,6 +12,7 @@ import * as store from './storage.js';
 import * as tiles from './tiles.js';
 import * as packs from './packs.js';
 import * as remote from './remote.js';
+import { shootingStar, milestone, landmarkNear } from './goodies.js';
 import { GPS } from './gps.js';
 import { parseGPX, toGPX } from './gpx.js';
 import { native } from './native.js';
@@ -111,7 +112,7 @@ function buildStyle() {
   };
   let vector = [];
   if (base) {
-    sources.protomaps = { type: 'vector', url: `pmtiles://${base}`, attribution: '© <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>' };
+    sources.protomaps = { type: 'vector', url: `pmtiles://${base}`, attribution: '© <a href="https://openstreetmap.org/copyright">OpenStreetMap contributors</a>' };
     vector = pmLayers('protomaps', namedFlavor(S.night ? 'dark' : 'light'), { lang: S.lang });
     for (const l of vector) {
       if (l.id === 'roads_other') l.paint = { ...l.paint, 'line-color': S.night ? '#a5703f' : '#9a5b22', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, 0.8, 18, 5] };
@@ -120,7 +121,9 @@ function buildStyle() {
   const hill = { id: 'hillshade', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': S.mapMode === 'topo' ? 0.5 : 0.25, 'hillshade-shadow-color': '#3b2a18', 'hillshade-highlight-color': '#fff6e5', 'hillshade-illumination-anchor': 'map' } };
   const contourLines = { id: 'contours', type: 'line', source: 'contours', 'source-layer': 'contours', paint: { 'line-color': S.mapMode === 'topo' && !S.night ? 'rgba(120,70,20,0.55)' : 'rgba(255,240,210,0.55)', 'line-width': ['match', ['get', 'level'], 1, 1.3, 0.6] } };
   const contourLabels = { id: 'contour-labels', type: 'symbol', source: 'contours', 'source-layer': 'contours', filter: ['>', ['get', 'level'], 0], layout: { 'symbol-placement': 'line', 'text-size': 11, 'text-field': ['concat', ['number-format', ['get', 'ele'], {}], ' m'], 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': S.mapMode === 'topo' && !S.night ? '#7a4a1c' : '#fff3dc', 'text-halo-color': S.mapMode === 'topo' && !S.night ? '#fff' : '#000', 'text-halo-width': 1 } };
-  const satLayer = { id: 'satellite', type: 'raster', source: 'sat', paint: { 'raster-opacity': S.satOpacity, 'raster-fade-duration': 150 } };
+  const satLayer = { id: 'satellite', type: 'raster', source: 'sat', paint: { 'raster-opacity': S.satOpacity, 'raster-fade-duration': 150,
+    // Zoomed in past the imagery's own detail (magnified view): add a little contrast so tracks and edges stand out.
+    'raster-contrast': ['interpolate', ['linear'], ['zoom'], satMax, 0, satMax + 2, 0.12, satMax + 5, 0.2], 'raster-saturation': ['interpolate', ['linear'], ['zoom'], satMax, 0, satMax + 4, 0.1] } };
 
   let lyr;
   const bg = { id: 'background', type: 'background', paint: { 'background-color': S.night ? '#141414' : '#2b261f' } };
@@ -162,7 +165,9 @@ function buildStyle() {
     { id: 'saved', type: 'line', source: 'saved', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2.5, 16, 6], 'line-dasharray': ['case', ['==', ['get', 'kind'], 'route'], ['literal', [2, 1]], ['==', ['get', 'hike'], true], ['literal', [0.01, 2]], ['literal', [1, 0]]] } },
     { id: 'plan-line', type: 'line', source: 'plan', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': '#00e5ff', 'line-width': 4, 'line-dasharray': [2, 1] } },
     { id: 'plan-pts', type: 'circle', source: 'plan', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 8, 'circle-color': '#00e5ff', 'circle-stroke-color': '#000', 'circle-stroke-width': 2 } },
+    { id: 'navroute-case', type: 'line', source: 'navroute', layout: { 'line-cap': 'round', 'line-join': 'round', visibility: S.trackFocus ? 'visible' : 'none' }, paint: { 'line-color': '#fff', 'line-opacity': 0.9, 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 9, 18, 22] } },
     { id: 'navroute', type: 'line', source: 'navroute', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ff00d4', 'line-opacity': 0.75, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 5, 16, 12] } },
+    { id: 'navroute-arrows', type: 'symbol', source: 'navroute', layout: { visibility: S.trackFocus ? 'visible' : 'none', 'symbol-placement': 'line', 'symbol-spacing': 70, 'text-field': '›', 'text-font': ['Noto Sans Medium'], 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 18, 18, 34], 'text-keep-upright': false, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#fff', 'text-halo-color': '#7a0066', 'text-halo-width': 1.5 } },
     { id: 'navline', type: 'line', source: 'navline', paint: { 'line-color': '#ff00d4', 'line-width': 3, 'line-dasharray': [2, 2] } },
     { id: 'current-casing', type: 'line', source: 'current', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 5, 16, 10], 'line-opacity': S.activity === 'hike' ? 0 : 1 } },
     { id: 'current', type: 'line', source: 'current', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': S.activity === 'hike' ? '#ff7a00' : '#e5000b', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, S.activity === 'hike' ? 4 : 3, 16, S.activity === 'hike' ? 8 : 6], ...(S.activity === 'hike' ? { 'line-dasharray': [0.01, 2] } : {}) } },
@@ -200,11 +205,15 @@ function updateNoMapHint() {
   const busy = !!state.update.busy;
   const online = navigator.onLine !== false;
   const here = state.fix && state.index ? packs.regionAt(state.index, state.fix.lon, state.fix.lat) : null;
-  $('noMap').querySelector('h2').textContent = busy ? 'Downloading your maps' : 'Choose your offline maps';
+  // Chosen already but its street map is not on the device yet (waiting for Wi-Fi, or a download failed).
+  const pending = !busy && [...wantedRegions()].length > 0;
+  $('noMap').querySelector('h2').textContent = busy ? 'Downloading your maps' : pending ? 'Street map not downloaded yet' : 'Choose your offline maps';
   $('noMapDl').hidden = false;
-  $('noMapDl').textContent = here && !wantedRegions().has(here.id) ? `⬇ Download ${here.name}` : '🌍 Choose regions';
+  $('noMapDl').textContent = pending ? '⬇ Download now' : here && !wantedRegions().has(here.id) ? `⬇ Download ${here.name}` : '🌍 Choose regions';
   $('noMapDl').disabled = busy;
-  $('noMapText').innerHTML = busy
+  $('noMapText').innerHTML = pending && online
+    ? `You chose <b>${esc([...wantedRegions()].map(regionName).join(', '))}</b>, but its street &amp; track map is not on this device yet${S.autoUpdate === 'wifi' ? ' (downloads wait for Wi-Fi)' : ''}${state.update.lastError ? `. Last try: ${esc(state.update.lastError)}` : ''}. Tap <b>Download now</b>.`
+    : busy
     ? 'Keep Rimal open while the maps download. GPS, trips and navigation already work.'
     : !online
       ? '<b>No internet on this screen.</b> Connect once to Wi-Fi or a hotspot to download the maps for where you drive. GPS, trips and navigation already work. The satellite view loads online and is kept for offline use.'
@@ -475,6 +484,7 @@ function onFix(f) {
   if (f.speed > 2 && f.heading != null) state.lastHeading = f.heading;
   recordFix(f);
   convoyTick(f);
+  goodies(f);
   navigate(f);
   checkAlerts(f);
   updateDash();
@@ -482,7 +492,9 @@ function onFix(f) {
   if (state.follow) {
     const opts = { center: [f.lon, f.lat], duration: 900, easing: (t) => t };
     if (wasFirst && map.getZoom() < 13) { opts.zoom = 15; opts.duration = 0; }
-    if (S.headingUp && f.heading != null) { opts.bearing = f.heading; opts.padding = { top: map.getContainer().clientHeight * 0.35, bottom: 0, left: 0, right: 0 }; }
+    const focus = S.trackFocus && state.nav && state.nav.kind !== 'goto';
+    if (focus) { opts.zoom = S.focusZoom || 18; opts.pitch = 0; }
+    if ((S.headingUp || focus) && f.heading != null) { opts.bearing = f.heading; opts.padding = { top: map.getContainer().clientHeight * 0.35, bottom: 0, left: 0, right: 0 }; }
     else opts.padding = { top: 0, bottom: 0, left: 0, right: 0 };
     map.easeTo(opts);
   }
@@ -871,6 +883,31 @@ async function removeRouting(ask) {
   toast('Road directions removed', 4000);
 }
 
+/* ---------- Hidden goodies ---------- */
+let goodiesAt = 0;
+function goodies(f) {
+  if (Date.now() - goodiesAt < 20000 && !window.__rimalTestGoodiesNow) return;
+  goodiesAt = Date.now();
+  const m = milestone(S.odometer, S.milestones);
+  if (m) { setS('milestones', [...(S.milestones || []), m]); shootingStar(`${m.toLocaleString()} km with Rimal. Keep making your mark.`); act.log('app', `milestone ${m} km`); return; }
+  const l = landmarkNear(f.lon, f.lat, S.landmarksSeen);
+  if (l) { setS('landmarksSeen', [...(S.landmarksSeen || []), l.name]); toast(`📍 ${l.name}: ${l.fact}`, 12000); return; }
+  // Camping under the stars: parked for 10 minutes after dark, once a night.
+  const night = new Date().getHours() >= 20 || new Date().getHours() < 4;
+  if (night && (f.speed || 0) < 0.5) {
+    state.parkedSince = state.parkedSince || Date.now();
+    const today = new Date().toDateString();
+    if (Date.now() - state.parkedSince > 600000 && S.starNight !== today) { setS('starNight', today); shootingStar('Make a wish.'); }
+  } else state.parkedSince = null;
+}
+let aboutTaps = 0;
+function setTrackFocus(on) {
+  setS('trackFocus', on);
+  for (const id of ['navroute-case', 'navroute-arrows']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+  $('navFocus').classList.toggle('on', on);
+  if (on) { state.follow = true; toast(`Track focus on: close-up view (zoom ${S.focusZoom || 18}), track arrows, and which way to steer`, 5000); }
+  act.log('nav', `track focus ${on ? 'on' : 'off'}`);
+}
 function stopNav() { if (state.nav) act.log('nav', 'navigation stopped'); state.nav = null; $('navBar').hidden = true; hideAlert(); refreshOverlays(); }
 
 function navigate(f) {
@@ -886,7 +923,11 @@ function navigate(f) {
     dist = loc.remaining + (off > 30 ? off : 0);
     const look = Math.max(60, (f.speed || 0) * 8);
     aim = off > 150 ? loc.point : pointAlong(n.route, n.cum, loc.along + look);
-    $('navOff').textContent = fmtDist(off, S.units);
+    const a = n.route[loc.segment], b = n.route[Math.min(loc.segment + 1, n.route.length - 1)];
+    const side = (b[0] - a[0]) * (me[1] - a[1]) - (b[1] - a[1]) * (me[0] - a[0]); // > 0: you are left of the track
+    const lab = document.querySelector('#navOffWrap label');
+    if (off < 4) { lab.textContent = 'Off track'; $('navOff').textContent = 'on track'; }
+    else { lab.textContent = side > 0 ? 'Steer right' : 'Steer left'; $('navOff').textContent = side > 0 ? `${fmtDist(off, S.units)} ▶` : `◀ ${fmtDist(off, S.units)}`; }
     $('navOff').style.color = off > S.offRouteAlert ? 'var(--danger)' : '';
     if (n.kind === 'road') roadProgress(n, f, me, loc, off);
     else if (off > S.offRouteAlert && !n.offAlerted) { n.offAlerted = true; alertBar(`OFF TRACK · ${fmtDist(off, S.units)}`); beep(2); }
@@ -1172,7 +1213,7 @@ function trackBackSheet() {
     <p class="note">Retrace a trip back to where it started, or follow a trip / planned route forwards.</p>
     ${cur ? `<div class="row"><div class="swatch" style="background:#e5000b"></div><div class="grow"><div class="title">Current recording</div><div class="sub">${fmtDist(state.rec.dist, S.units)} · back to start point</div></div><button class="primary" data-a="cur">↶ Back to start</button></div>` : ''}
     ${list.map((t) => `<div class="row"><div class="swatch" style="background:${t.color}"></div><div class="grow"><div class="title">${t.kind === 'route' ? '⇢ ' : ''}${esc(t.name)}</div><div class="sub">${new Date(t.created).toLocaleDateString()} · ${fmtDist(t.stats?.dist ?? pathLength(t.coords), S.units)}${me ? ' · start ' + fmtDist(distance(me, t.coords[0]), S.units) + ' away' : ''}</div></div><button class="primary" data-a="back" data-id="${t.id}">↶ Back</button><button class="btn" data-a="fwd" data-id="${t.id}">Follow</button></div>`).join('')}
-    ${!cur && !list.length ? '<div class="empty">No trips yet. Recording starts automatically once you move.</div>' : ''}`, {
+    ${!cur && !list.length ? '<div class="empty">No trips yet. Tap ● Record on the map to record one, or switch on auto-record in Settings.</div>' : ''}`, {
     cur: () => { closeSheet(); startRoute(state.rec.points, 'current trip', true); },
     back: (id) => { const t = state.tracks.find((x) => x.id === id); closeSheet(); startRoute(t.coords, t.name, true); },
     fwd: (id) => { const t = state.tracks.find((x) => x.id === id); closeSheet(); startRoute(t.coords, t.name, false); },
@@ -1189,7 +1230,7 @@ function tripsSheet() {
   const counts = { trips: byKind('trips').length, routes: byKind('routes').length, imports: byKind('imports').length, wpts: wps.length };
   const body = libTab === 'wpts'
     ? (wps.length ? wps.map((w) => `<div class="row"><div class="swatch" style="background:${w.color || '#e8a33d'}"></div><div class="grow"><div class="title">${esc(w.name)}${w.alertRadius ? ' ⚠' : ''}</div><div class="sub">${me ? fmtDist(distance(me, [w.lon, w.lat]), S.units) + ' · ' : ''}${fmtCoord(w.lon, w.lat, S.coordFormat)}</div></div><button class="btn sm" data-a="wshow" data-id="${w.id}">Show</button><button class="btn sm" data-a="wgo" data-id="${w.id}">➤</button><button class="btn sm" data-a="wedit" data-id="${w.id}">Edit</button></div>`).join('') : '<div class="empty">No waypoints</div>')
-    : (byKind(libTab).map(trackRow).join('') || `<div class="empty">${libTab === 'trips' ? 'No trips yet — they are recorded automatically while you drive.' : libTab === 'routes' ? 'No routes — use Tools → Route planner.' : 'No imported tracks — import GPX/KML below.'}</div>`);
+    : (byKind(libTab).map(trackRow).join('') || `<div class="empty">${libTab === 'trips' ? 'No trips yet. Tap ● Record on the map to record one, or switch on auto-record in Settings.' : libTab === 'routes' ? 'No routes — use Tools → Route planner.' : 'No imported tracks — import GPX/KML below.'}</div>`);
   openSheet('Trips', `
     <div class="tabs">${[['trips', 'Trips'], ['routes', 'Routes'], ['imports', 'Imported'], ['wpts', 'Waypoints']].map(([k, l]) => `<button data-a="tab" data-id="${k}" class="${libTab === k ? 'on' : ''}">${l} (${counts[k]})</button>`).join('')}</div>
     <div class="btns" style="margin-bottom:8px"><button class="primary" data-a="import">Import GPX / KML / GeoJSON</button><button class="btn" data-a="expall">Export all (GPX)</button></div>
@@ -1600,35 +1641,14 @@ async function importMapFiles(files) {
 
 /* ---------- Tools ---------- */
 function toolsSheet() {
-  openSheet('Settings & tools', `<div class="toolgrid">
-    <button data-a="settings"><i>⚙</i>Settings</button>
-    <button data-a="flag"><i>🐞</i>Flag issue</button>
-    <button data-a="act"><i>📜</i>Activity log</button>
-    <button data-a="check"><i>✅</i>Trip checklist</button>
-    <button data-a="stars"><i>✨</i>Stargazing</button>
-    <button data-a="flog"><i>🧾</i>Fuel log</button>
-    <button data-a="plan"><i>⇢</i>Route planner</button>
-    <button data-a="measure"><i>📏</i>Measure</button>
-    <button data-a="tilt"><i>⛰</i>Pitch &amp; roll</button>
-    <button data-a="wx"><i>🌡</i>Weather</button>
-    <button data-a="fuel"><i>⛽</i>Fuel range</button>
-    <button data-a="sun"><i>☀</i>Sun &amp; time</button>
-    <button data-a="sos" class="sos"><i>SOS</i>Emergency</button>
-    <button data-a="svc"><i>🔧</i>Service checklist</button>
-    <button data-a="manual"><i>📖</i>User manual</button>
-    <button data-a="appupd"><i>⬆</i>App update</button>
-    <button data-a="backup"><i>💾</i>Backup</button>
-    <button data-a="report"><i>🧪</i>Test report</button>
-    <button data-a="batt"><i>🔋</i>Battery monitor</button>
-    <button data-a="convoy"><i>📡</i>Convoy</button>
-    <button data-a="photo"><i>📷</i>Photo here</button>
-    <button data-a="readpos"><i>📣</i>Read my position</button>
-    <button data-a="about"><i>ⓘ</i>About &amp; privacy</button>
-    <button data-a="qibla"><i>🕋</i>Qibla</button>
-    <button data-a="hike"><i>🥾</i>${S.activity === 'hike' ? 'Back to driving' : 'Hiking mode'}</button>
-    <button data-a="auto"><i>🚘</i>Android Auto</button>
-  </div>`, {
-    auto: carSheet, qibla: qiblaSheet, hike: () => { closeSheet(); setActivity(S.activity === 'hike' ? 'drive' : 'hike'); },
+  const g = (title, items) => `<h3 class="grouph">${title}</h3><div class="toolgrid">${items.map(([a, i, t, cls]) => `<button data-a="${a}"${cls ? ` class="${cls}"` : ''}><i>${i}</i>${t}</button>`).join('')}</div>`;
+  openSheet('Settings & tools', `
+    ${g('On the trip', [['plan', '⇢', 'Route planner'], ['measure', '📏', 'Measure'], ['check', '✅', 'Trip checklist'], ['photo', '📷', 'Photo here'], ['readpos', '📣', 'Read my position'], ['stars', '✨', 'Stargazing']])}
+    ${g('Vehicle', [['fuel', '⛽', 'Fuel range'], ['flog', '🧾', 'Fuel log'], ['svc', '🔧', 'Service checklist'], ['tilt', '⛰', 'Pitch &amp; roll'], ['batt', '🔋', 'Battery monitor'], ['convoy', '📡', 'Convoy'], ['auto', '🚘', 'Android Auto']])}
+    ${g('Conditions &amp; safety', [['wx', '🌡', 'Weather'], ['sun', '☀', 'Sun &amp; time'], ['qibla', '🕋', 'Qibla'], ['sos', 'SOS', 'Emergency', 'sos']])}
+    ${g('App', [['settings', '⚙', 'Settings'], ['backup', '💾', 'Backup'], ['appupd', '⬆', 'App update'], ['manual', '📖', 'User manual'], ['about', 'ⓘ', 'About &amp; privacy']])}
+    ${g('Help fix problems', [['flag', '🐞', 'Flag issue'], ['act', '📜', 'Activity log'], ['report', '🧪', 'Test report']])}`, {
+    auto: carSheet, qibla: qiblaSheet,
     batt: batterySheet, convoy: convoySheet, photo: takePhoto, readpos: () => readPosition(true), about: aboutSheet,
     report: reportSheet, flag: flagIssue, act: () => activitySheet(), check: checklistSheet, stars: starsSheet, flog: fuelLogSheet,
     plan: () => startPlan('route'), measure: () => startPlan('measure'), tilt: tiltSheet, wx: weatherSheet, fuel: fuelSheet, sun: sunSheet,
@@ -1675,6 +1695,25 @@ function sunSheet() {
   $('sunW').onchange = (e) => setS('sunsetWarn', e.target.checked);
 }
 // Emergency numbers by country (from the map region you are in). 112 works from mobile phones in most countries.
+// Fuel prices in the local currency of the country you drive in (from the installed regions).
+const CURRENCY = { 'Saudi Arabia': 'SAR', 'United Arab Emirates': 'AED', Qatar: 'QAR', India: 'INR', 'United States': 'USD', Australia: 'AUD' };
+const cur = () => S.currency || CURRENCY[S.lastCountry] || '';
+const money = (v, dp = 2) => `${(+v).toFixed(dp)}${cur() ? ' ' + cur() : ''}`;
+// Rough country outlines, used for emergency numbers when no map region is installed yet.
+const COUNTRY_SHAPES = [
+  ['Qatar', [[50.7, 24.5], [51.7, 24.5], [51.7, 26.2], [50.7, 26.2]]],
+  ['United Arab Emirates', [[51.5, 24.2], [52.6, 22.9], [55.2, 22.6], [56.4, 24.0], [56.4, 26.1], [54.0, 24.5], [51.5, 24.4]]],
+  ['Saudi Arabia', [[34.6, 28.1], [36.5, 29.4], [37.9, 30.5], [39.2, 32.2], [42.4, 31.1], [44.7, 29.2], [46.5, 29.1], [48.4, 28.5], [48.6, 27.6], [49.9, 26.3], [50.2, 25.8], [50.8, 24.8], [51.6, 24.3], [52.6, 22.9], [55.7, 22.0], [55.0, 20.0], [52.0, 19.0], [49.1, 18.6], [46.4, 17.2], [43.3, 17.5], [42.8, 16.4], [41.7, 17.9], [40.0, 20.2], [38.6, 22.0], [37.5, 24.3], [35.2, 28.0]]],
+  ['India', [[68.1, 23.6], [71.0, 30.0], [74.5, 34.0], [77.8, 35.5], [80.3, 30.3], [88.2, 27.9], [97.4, 28.2], [97.0, 23.0], [92.2, 21.0], [80.3, 15.0], [77.5, 8.0], [72.8, 18.9], [70.0, 21.0]]],
+  ['United States', [[-125, 49.4], [-66.9, 49.4], [-66.9, 24.4], [-125, 24.4]]],
+  ['United States', [[-180, 71.5], [-129, 71.5], [-129, 51.0], [-180, 51.0]]],
+  ['United States', [[-160.5, 22.4], [-154.7, 22.4], [-154.7, 18.8], [-160.5, 18.8]]],
+  ['Australia', [[112.9, -10.0], [153.7, -10.0], [153.7, -43.7], [112.9, -43.7]]],
+];
+function roughCountry(lon, lat) {
+  const inside = (pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) c = !c; } return c; };
+  return COUNTRY_SHAPES.find(([, pts]) => inside(pts))?.[0] || null;
+}
 const EMERGENCY = {
   'Saudi Arabia': [['911', 'Emergency 911'], ['997', 'Red Crescent 997']],
   'United Arab Emirates': [['999', 'Police 999'], ['998', 'Ambulance 998']],
@@ -1686,8 +1725,9 @@ const EMERGENCY = {
 function emergencyNumbers() {
   const f = state.fix;
   const r = f && state.index ? packs.regionAt(state.index, f.lon, f.lat) : null;
-  if (r?.country && r.country !== S.lastCountry) setS('lastCountry', r.country);
-  return EMERGENCY[r?.country || S.lastCountry] || [['112', 'Emergency 112']];
+  const country = r?.country || (f ? roughCountry(f.lon, f.lat) : null);
+  if (country && country !== S.lastCountry) setS('lastCountry', country);
+  return EMERGENCY[country || S.lastCountry] || [['112', 'Emergency 112']];
 }
 function sosSheet() {
   const f = state.fix;
@@ -1835,7 +1875,7 @@ function convoySheet() {
     <p class="note">See the other cars in your group on the map with no phone signal. Each car needs a <b>Meshtastic LoRa radio</b> on the same channel; Rimal connects to yours over Bluetooth and shares your position every ${S.convoyEvery || 30} s. Range is a few km in open desert and each radio relays for the others.</p>
     <p id="cvState" class="note">${convoyStateText()}</p>
     <div class="btns">${d ? '<button class="btn" data-a="re">↻ Reconnect</button><button class="btn" data-a="forget">Forget radio</button>' : ''}<button class="primary" data-a="pair">${d ? 'Pair a different radio' : '＋ Pair radio'}</button></div>
-    <div class="field"><label>This car's name on the map</label><input id="cvName" type="text" value="${esc(S.convoyName || '')}" placeholder="e.g. Mukesh LC"></div>
+    <div class="field"><label>This car's name on the map</label><input id="cvName" type="text" value="${esc(S.convoyName || '')}" placeholder="e.g. Blue Patrol"></div>
     <div class="field"><label>CB channel for this trip (read out with your position)</label><input id="cvCb" type="text" value="${esc(S.cbChannel || '')}" placeholder="e.g. 19"></div>
     <h3>Cars</h3><div id="cvList">${convoyListHtml()}</div>
     <h3>Quick messages</h3><div class="chips">${QUICK_MSGS.map((m, i) => `<button class="btn" data-a="qm" data-id="${i}">${esc(m)}</button>`).join('')}<button class="btn" data-a="qmc">✎ Other…</button></div>
@@ -2153,15 +2193,26 @@ async function photoSheet(id) {
 }
 
 /* ---------- About, safety note and privacy ---------- */
-function aboutSheet() {
+async function aboutSheet() {
+  const info = await native.appInfo().catch(() => null);
   openSheet('About Rimal', `
+    <p id="aboutVer"><b>Rimal</b> — offline off-road navigator${info?.versionName ? ` · version ${esc(info.versionName)}` : ''}</p>
     <div class="warnbox"><b>Use Rimal at your own risk.</b> Maps, tracks and road directions come from OpenStreetMap and satellite imagery and can be wrong or out of date. Always check the route with your own eyes, drive within your and your vehicle's limits, carry water, fuel and recovery gear, and tell someone where you are going. Don't operate the screen while driving off-road.</div>
     <h3>Privacy</h3>
-    <p>Rimal has no account, no ads and no analytics. Your position, trips, photos, logs and settings stay <b>on this device</b>. Rimal only goes online to download map packs, imagery, weather and app updates from GitHub, Esri and Open-Meteo; those requests contain the map area or position needed for the download and nothing else. The convoy feature sends your position over your own LoRa radio to the cars on your channel. The activity log leaves the device only when you send it yourself.</p>
-    <p class="note">Map data © OpenStreetMap contributors (ODbL). Road directions from OpenStreetMap. Satellite imagery as credited on the map.</p>
-    <div class="btns"><button class="primary" data-a="ok">${S.disclaimerOk ? 'Close' : 'I understand'}</button></div>`, {
+    <p>Rimal has no account, no ads and no analytics. Your position, trips, photos, logs and settings stay <b>on this device</b>. Rimal goes online only to download map packs and app updates (GitHub), satellite imagery (EOX), terrain (Amazon Web Services open data) and weather (Open-Meteo), and to read a small settings file on the Rimal GitHub page that lets the owner switch a feature off if it ever has to stop. Those requests contain the map area or position needed for the download and nothing else. While you record a trip, follow a route or use Android Auto, Rimal keeps using GPS with the phone locked and shows a notification while it does. The convoy feature sends your position over your own LoRa radio, never the internet.</p>
+    <h3>Map data and licences</h3>
+    <p class="note">Map data, places and road directions © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, available under the Open Database License (ODbL). The map packs Rimal publishes are made from this data and are available under the ODbL too.</p>
+    <p class="note">Satellite imagery: EOxCloudless <a href="https://cloudless.eox.at">cloudless.eox.at</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024), used under CC BY-NC-SA 4.0 for non-commercial use. Rimal's imagery packs carry the same licence.</p>
+    <p class="note">Terrain: Mapzen terrain tiles on AWS Open Data — ArcticDEM (PGC, University of Minnesota), Australia (Geoscience Australia, CC BY 4.0), Austria (data.gv.at, CC BY 4.0), Canada (Natural Resources Canada), Europe (EU-DEM, Copernicus), ETOPO1 (NOAA), Mexico (INEGI), New Zealand (LINZ, CC BY 4.0), Norway (Kartverket, CC BY 4.0), United Kingdom (Environment Agency, OGL), United States (USGS 3DEP, GMTED2010, SRTM).</p>
+    <p class="note">Weather data by <a href="https://open-meteo.com">Open-Meteo.com</a> (CC BY 4.0).</p>
+    <div class="btns"><button class="btn" data-a="lic">Open-source licences</button><button class="primary" data-a="ok">${S.disclaimerOk ? 'Close' : 'I understand'}</button></div>`, {
     ok: () => { setS('disclaimerOk', true); closeSheet(); },
+    lic: async () => {
+      const txt = await fetch(`${BASE}licenses.txt`).then((r) => r.text()).catch(() => 'The licence list could not be read.');
+      openSheet('Open-source licences', `<pre class="lic">${esc(txt)}</pre>`);
+    },
   });
+  $('aboutVer').onclick = () => { if (++aboutTaps % 7 === 0) shootingStar('You found a shooting star. Make a wish.'); };
 }
 
 /* ---------- Activity recorder ---------- */
@@ -2185,7 +2236,7 @@ async function activitySheet(sel = null) {
     detail = `<h3>Key events in this session (newest first)</h3><div class="actlog">${shown.map((e) => `<div style="${cls[e.type] || ''}"><span>${new Date(e.t).toLocaleTimeString()}</span> <b>${e.type}</b> ${esc(e.msg)}</div>`).join('') || '<div class="empty">Nothing notable</div>'}</div>`;
   }
   openSheet('Activity log', `
-    <p class="note">Rimal records what happens while you drive — taps, screens, GPS quality and dropouts, map and download problems, navigation, recordings, app speed and every error — on this unit only, for 14 days. Nothing is sent anywhere. When something goes wrong tap <b>🐞 Flag issue</b>; later <b>Export</b> and send the file to Claude.</p>
+    <p class="note">Rimal records what happens while you drive — taps, screens, GPS quality and dropouts, map and download problems, navigation, recordings, app speed and every error — on this unit only, for 14 days. Nothing is sent anywhere. When something goes wrong tap <b>🐞 Flag issue</b>; later <b>Export</b> and send the file to whoever looks after your copy of Rimal.</p>
     <label class="toggle"><span>Record activity</span><input type="checkbox" id="aOn" ${S.activityLog !== false ? 'checked' : ''}></label>
     <div class="btns" style="margin:10px 0"><button class="primary" data-a="flag">🐞 Flag issue now</button><button class="btn" data-a="exp">⤓ Export all</button><button class="btn" data-a="send">📤 Send…</button><button class="btn" data-a="clr">Clear</button></div>
     <p class="note">This session: ${st.total} events · ${st.error} errors · ${st.warn} warnings · ${st.issue} flagged</p>
@@ -2274,10 +2325,10 @@ async function fuelLogSheet() {
     <div class="grid stats">
       <div class="cell"><label>Average</label><b>${st.avgL100 ? st.avgL100.toFixed(1) + ' L/100km' : '—'}</b></div>
       <div class="cell"><label>Last tank</label><b>${st.lastL100 ? st.lastL100.toFixed(1) + ' L/100km' : '—'}</b></div>
-      <div class="cell"><label>Cost per km</label><b>${st.costPerKm ? st.costPerKm.toFixed(2) + ' SAR' : '—'}</b></div>
-      <div class="cell"><label>Price / litre</label><b>${st.pricePerLitre ? st.pricePerLitre.toFixed(2) + ' SAR' : '—'}</b></div>
+      <div class="cell"><label>Cost per km</label><b>${st.costPerKm ? money(st.costPerKm) : '—'}</b></div>
+      <div class="cell"><label>Price / litre</label><b>${st.pricePerLitre ? money(st.pricePerLitre) : '—'}</b></div>
       <div class="cell"><label>Total fuel</label><b>${Math.round(st.litres)} L</b></div>
-      <div class="cell"><label>Total spend</label><b>${Math.round(st.spend)} SAR</b></div>
+      <div class="cell"><label>Total spend</label><b>${money(st.spend, 0)}</b></div>
     </div>
     <div class="field"><label>Tank size in litres (for the range estimate)</label><input type="number" id="fTank" inputmode="decimal" placeholder="main + sub tank" value="${S.tankL || ''}"></div>
     ${est ? `<p class="note">Measured range on a full tank: <b>${est} km</b>. <button class="btn" data-a="userange">Use it for the range rings</button></p>` : ''}
@@ -2285,17 +2336,17 @@ async function fuelLogSheet() {
     <div class="grid2">
       <div class="field"><label>Odometer (km)</label><input type="number" id="fOdo" inputmode="numeric" value="${odoGuess}"></div>
       <div class="field"><label>Litres</label><input type="number" id="fL" inputmode="decimal"></div>
-      <div class="field"><label>Total paid (SAR)</label><input type="number" id="fP" inputmode="decimal"></div>
+      <div class="field"><label>Total paid${cur() ? ` (${cur()})` : ''}</label><input type="number" id="fP" inputmode="decimal"></div>
       <div class="field"><label>Note</label><input type="text" id="fN" placeholder="station, 91/95…"></div>
     </div>
     <label class="toggle"><span>Filled to the top (needed to measure consumption)</span><input type="checkbox" id="fFull" checked></label>
     <div class="btns"><button class="primary" data-a="add">⛽ Save fill-up</button><button class="btn" data-a="back">Fuel range</button></div>
     <h3>History</h3>
-    ${log.length ? [...log].sort((a, b) => b.t - a.t).map((x) => `<div class="row"><div class="grow"><div class="title">${new Date(x.t).toLocaleDateString()} · ${x.litres} L${x.price ? ` · ${x.price} SAR` : ''}${x.full ? '' : ' · partial'}</div><div class="sub">${x.odo} km${x.note ? ' · ' + esc(x.note) : ''}${legOf(x) ? ` · ${legOf(x).l100.toFixed(1)} L/100km` : ''}</div></div><button class="btn" data-a="del" data-id="${x.id}">✕</button></div>`).join('') : '<div class="empty">No fill-ups yet. Add one each time you refuel — after two full tanks you get your real consumption.</div>'}`, {
+    ${log.length ? [...log].sort((a, b) => b.t - a.t).map((x) => `<div class="row"><div class="grow"><div class="title">${new Date(x.t).toLocaleDateString()} · ${x.litres} L${x.price ? ` · ${(+x.price).toFixed(2)} ${x.cur || (x.t < 1765238400000 ? 'SAR' : cur())}` : ''}${x.full ? '' : ' · partial'}</div><div class="sub">${x.odo} km${x.note ? ' · ' + esc(x.note) : ''}${legOf(x) ? ` · ${legOf(x).l100.toFixed(1)} L/100km` : ''}</div></div><button class="btn" data-a="del" data-id="${x.id}">✕</button></div>`).join('') : '<div class="empty">No fill-ups yet. Add one each time you refuel — after two full tanks you get your real consumption.</div>'}`, {
     add: async () => {
       const odo = +$('fOdo').value, litres = +$('fL').value;
       if (!odo || !litres) return toast('Enter the odometer and litres');
-      const e = { id: store.uid(), t: Date.now(), odo, litres, price: +$('fP').value || 0, full: $('fFull').checked, note: $('fN').value.trim(), lon: state.fix?.lon, lat: state.fix?.lat, gpsOdo: S.odometer };
+      const e = { id: store.uid(), t: Date.now(), odo, litres, price: +$('fP').value || 0, cur: cur() || undefined, full: $('fFull').checked, note: $('fN').value.trim(), lon: state.fix?.lon, lat: state.fix?.lat, gpsOdo: S.odometer };
       log.push(e); await store.put('kv', log, 'fuellog');
       act.log('data', 'fuel fill-up saved', { odo, litres, full: e.full });
       if (e.full) setS('fuelSince', S.odometer);
@@ -2380,16 +2431,25 @@ function toggleChrome(force) {
 
 /* ---------- v4: phone "More" menu ---------- */
 function moreSheet() {
-  openSheet('More', `<div class="toolgrid">
+  openSheet('More', `
+    <div class="seg modeseg" role="tablist" aria-label="Mode">
+      <button data-a="drive" class="${S.activity !== 'hike' ? 'on' : ''}">🚙 Driving</button>
+      <button data-a="hike" class="${S.activity === 'hike' ? 'on' : ''}">🥾 Hiking</button>
+    </div>
+    <div class="toolgrid">
     <button data-a="back"><i>↶</i>TrackBack</button>
+    <button data-a="trips"><i>🗺</i>Trips &amp; tracks</button>
     <button data-a="search"><i>⌕</i>Search &amp; places</button>
     <button data-a="maps"><i>🛰</i>Maps &amp; layers</button>
-    <button data-a="sos" class="sos"><i>SOS</i>Emergency</button>
     <button data-a="wx"><i>🌡</i>Weather</button>
-    <button data-a="tools"><i>⚙</i>Settings &amp; tools</button>
     <button data-a="qibla"><i>🕋</i>Qibla</button>
-    <button data-a="hike"><i>🥾</i>${S.activity === 'hike' ? 'Back to driving' : 'Hiking mode'}</button>
-  </div>`, { back: trackBackSheet, search: () => searchSheet(), maps: () => mapsSheet(), sos: sosSheet, wx: weatherSheet, tools: toolsSheet, qibla: qiblaSheet, hike: () => { closeSheet(); setActivity(S.activity === 'hike' ? 'drive' : 'hike'); } });
+    <button data-a="sos" class="sos"><i>SOS</i>Emergency</button>
+    <button data-a="tools"><i>⚙</i>Settings &amp; tools</button>
+  </div>`, {
+    back: trackBackSheet, trips: () => tripsSheet(), search: () => searchSheet(), maps: () => mapsSheet(), sos: sosSheet, wx: weatherSheet, tools: toolsSheet, qibla: qiblaSheet,
+    drive: () => { if (S.activity === 'hike') setActivity('drive'); moreSheet(); },
+    hike: () => { if (S.activity !== 'hike') setActivity('hike'); moreSheet(); },
+  });
 }
 
 /* ---------- v4: in-app updates of the app itself ---------- */
@@ -2526,7 +2586,7 @@ async function serviceSheet() {
   openSheet('Service checklist', `
     <div class="grid2"><div class="field"><label>Car odometer now (km)</label><input type="number" id="svOdo" inputmode="numeric" value="${odoNow ?? ''}" placeholder="read it from the dashboard"></div>
     <div class="field"><label>&nbsp;</label><button class="btn" data-a="odo">Save odometer</button></div></div>
-    <p class="note">${odoNow != null ? `Rimal adds the distance you drive with it, so this stays roughly right — correct it from the dashboard now and then.` : 'Enter the odometer once; Rimal keeps it up to date from your drives.'} ${due ? `<b style="color:#ffb020">${due} item${due > 1 ? 's' : ''} due.</b>` : ''} Intervals are typical for a Land Cruiser — set them from your service book.</p>
+    <p class="note">${odoNow != null ? `Rimal adds the distance you drive with it, so this stays roughly right — correct it from the dashboard now and then.` : 'Enter the odometer once; Rimal keeps it up to date from your drives.'} ${due ? `<b style="color:#ffb020">${due} item${due > 1 ? 's' : ''} due.</b>` : ''} Intervals are typical for a 4×4 — set them from your service book.</p>
     <div class="field"><label>Order</label><div class="seg"><button data-a="ord" data-id="mine" class="${mine ? 'on' : ''}">My order</button><button data-a="ord" data-id="urgent" class="${mine ? '' : 'on'}">Most urgent first</button></div></div>
     ${items.map((it, idx) => { const s = status(it); return `<div class="row svc ${s.cls}">${mine ? `<div class="mv"><button class="btn sm" data-a="up" data-id="${it.id}" ${idx === 0 ? 'disabled' : ''} aria-label="Move up">▲</button><button class="btn sm" data-a="down" data-id="${it.id}" ${idx === items.length - 1 ? 'disabled' : ''} aria-label="Move down">▼</button></div>` : ''}<div class="grow"><div class="title">${esc(it.name)}</div><div class="sub">${s.txt} · every ${[it.km ? it.km.toLocaleString() + ' km' : '', it.months ? it.months + ' months' : ''].filter(Boolean).join(' or ')}${it.lastDate ? ` · last ${new Date(it.lastDate).toLocaleDateString()}${it.lastKm != null ? ' at ' + it.lastKm.toLocaleString() + ' km' : ''}` : ''}${it.note ? ' · ' + esc(it.note) : ''}</div></div><button class="btn sm" data-a="done" data-id="${it.id}">✓ Done</button><button class="btn sm" data-a="edit" data-id="${it.id}">✎</button></div>`; }).join('')}
     <div class="btns" style="margin-top:12px"><button class="btn" data-a="add">+ Add item</button></div>`, {
@@ -2589,6 +2649,7 @@ function settingsSheet() {
   openSheet('Settings', `
     <div class="field"><label>Units</label>${segHtml('units', [['metric', 'Metric (km, m)'], ['imperial', 'Imperial (mi, ft)']])}</div>
     <div class="field"><label>Coordinate format</label>${segHtml('coordFormat', [['dd', 'Decimal'], ['ddm', 'Deg Min'], ['dms', 'DMS'], ['utm', 'UTM']])}</div>
+    <div class="field"><label>Track focus zoom (🔍 on the navigation bar)</label>${segHtml('focusZoom', [[16, '16'], [17, '17'], [18, '18'], [19, '19'], [20, '20']])}</div>
     <div class="field"><label>Off-track alarm distance</label>${segHtml('offRouteAlert', [[50, '50 m'], [100, '100 m'], [200, '200 m'], [500, '500 m']])}</div>
     <div class="field"><label>Arrival radius</label>${segHtml('arrivalRadius', [[25, '25 m'], [50, '50 m'], [100, '100 m'], [250, '250 m']])}</div>
     <div class="field"><label>Speed alert</label>${segHtml('speedAlert', [[0, 'Off'], [60, '60'], [80, '80'], [100, '100'], [120, '120'], [140, '140 km/h']])}</div>
@@ -2607,13 +2668,14 @@ function settingsSheet() {
     <p class="note">${gpsCorrectionText()}</p>
     <label class="toggle"><span><b>USB GPS receiver</b> — use a plug-in GPS (e.g. VK-162) instead of the built-in one</span><input type="checkbox" id="sUsb" ${S.usbGps ? 'checked' : ''}></label>
     <p class="note" id="usbState">${usbGpsText()}</p>
+    <label class="toggle"><span><b>Pitch &amp; roll gauges</b> on the map</span><input type="checkbox" id="sTilt" ${S.showTilt ? 'checked' : ''}></label>
     <label class="toggle"><span>Highlight desert tracks from the map (orange dashes)</span><input type="checkbox" id="sTracks" ${S.highlightTracks ? 'checked' : ''}></label>
     <label class="toggle"><span>Heat warning (45 °C and above, from the saved forecast)</span><input type="checkbox" id="sHeat" ${S.heatWarn ? 'checked' : ''}></label>
     <label class="toggle"><span>Activity recorder (for finding bugs — stays on this unit)</span><input type="checkbox" id="sAct" ${S.activityLog !== false ? 'checked' : ''}></label>
     <label class="toggle"><span>Auto-record a trip when the car starts moving</span><input type="checkbox" id="sAuto" ${S.autoRecord ? 'checked' : ''}></label>
     <label class="toggle"><span>Demo GPS (simulated drive — for trying the app indoors)</span><input type="checkbox" id="sDemo" ${S.demoGps ? 'checked' : ''}></label>
     <p class="note">Tip: tap any data box on the left to choose what it shows.</p>
-    <p class="note" style="margin-top:16px">Rimal Off-Road Navigator v3.0 · Map data © OpenStreetMap contributors · Imagery: ${tiles.satSource().attribution.replace(/<[^>]+>/g, '')} · Terrain: Mapzen/AWS · Weather: Open-Meteo.</p>`, {
+    <p class="note" style="margin-top:16px">Map data © OpenStreetMap contributors · Imagery: ${tiles.satSource().attribution.replace(/<[^>]+>/g, '')} · Terrain: Mapzen/AWS · Weather: Open-Meteo.com. Full credits and licences in About.</p>`, {
     ...tintHandlers(settingsSheet),
     vtest: () => say('In 2 kilometres, Elephant Rock, heading north-east', true),
     set: (id) => {
@@ -2623,6 +2685,7 @@ function settingsSheet() {
   bindIconPicker('v', 'vehicleIcon', 'vehicleColor', vehicleSVG);
   bindIconPicker('h', 'hikeIcon', 'hikeColor', hikerSVG);
   $('sAuto').onchange = (e) => setS('autoRecord', e.target.checked);
+  $('sTilt').onchange = (e) => { setS('showTilt', e.target.checked); $('tilt').hidden = !S.showTilt; };
   $('sTintOn').onchange = (e) => setRedMode(e.target.checked);
   $('sVoice').onchange = (e) => { setS('voice', e.target.checked); if (e.target.checked) say('Voice guidance on', true); };
   $('sSnap').onchange = (e) => setS('roadSnap', e.target.checked);
@@ -2736,7 +2799,7 @@ async function boot() {
   // Keep the map credits folded into the (i) button so they don't cover the map on phones.
   map.once('load', () => document.querySelectorAll('.maplibregl-compact-show').forEach((el) => el.classList.remove('maplibregl-compact-show')));
   updateNoMapHint();
-  window.__rimal = { remote, refreshRemote, onBackButton, sheetBack, appUpdateSheet, matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, checkAppUpdate, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, sosSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
+  window.__rimal = { remote, refreshRemote, onBackButton, sheetBack, appUpdateSheet, startRoute, onFix, setTrackFocus, emergencyNumbers, roughCountry, moreSheet, matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, checkAppUpdate, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, sosSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
 
   // Log map errors as readable text (default handler prints "[object Object]" in Android logs).
   let mapErrs = 0;
@@ -2775,9 +2838,13 @@ async function boot() {
   map.on('moveend', () => updateActiveRegion());
   $('noMapDl').onclick = () => {
     const here = state.fix && state.index ? packs.regionAt(state.index, state.fix.lon, state.fix.lat) : null;
-    if (here && !wantedRegions().has(here.id)) { if (S.autoUpdate === 'off') setS('autoUpdate', 'any'); addRegion(here.id); } else regionSheet();
+    const hasStreetMap = Object.values(state.maps).some((m) => m.kind === 'vector');
+    if (!hasStreetMap && [...wantedRegions()].length) { state.noMapDismissed = false; checkUpdates(true); }
+    else if (here && !wantedRegions().has(here.id)) { if (S.autoUpdate === 'off') setS('autoUpdate', 'any'); addRegion(here.id); } else regionSheet();
   };
   $('navStop').onclick = stopNav;
+  $('navFocus').onclick = () => setTrackFocus(!S.trackFocus);
+  $('navFocus').classList.toggle('on', !!S.trackFocus);
   $('planUndo').onclick = () => { state.plan?.points.pop(); refreshPlan(); renderPlanBar(); };
   $('planSave').onclick = savePlan;
   $('planGo').onclick = () => { const p = state.plan; stopPlan(); startRoute(p.points, p.mode === 'measure' ? 'measured line' : 'planned route', false, 'Route: '); };

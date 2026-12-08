@@ -2,7 +2,7 @@
 // in any colour. Hiking: a walker, a dog, a cat or a horse in a round badge. Front / heading always points up.
 
 export const VEHICLES = [
-  ['cruiser', 'My Land Cruiser'],
+  ['cruiser', 'Classic 4×4'],
   ['suv', 'Full-size 4x4'],
   ['short', 'Short 2-door 4x4'],
   ['pickup', 'Pickup'],

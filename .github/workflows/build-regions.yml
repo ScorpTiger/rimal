@@ -108,7 +108,7 @@ jobs:
           tag="region-$R-$date"
           gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$tag" $R-*-$date.* --title "Rimal maps: $NAME ($date)" --latest=false \
-            --notes "Offline maps for $NAME: street & track map, terrain, satellite overview and road directions. Installed by Rimal (Maps → Regions). Map data © OpenStreetMap contributors (ODbL); imagery Sentinel-2 cloudless by EOX (non-commercial use); terrain Mapzen / AWS."
+            --notes "Offline maps for $NAME: street & track map, terrain, satellite overview and road directions. Installed by Rimal (Maps → Regions). Map data © OpenStreetMap contributors (ODbL); imagery Sentinel-2 cloudless by EOX (non-commercial use); terrain Mapzen / AWS. Licences: street & track map and road directions are made from OpenStreetMap data, © OpenStreetMap contributors, and are available under the Open Database License (ODbL 1.0). Satellite imagery: EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024), CC BY-NC-SA 4.0, non-commercial use only. Terrain: Mapzen terrain tiles, AWS Open Data (SRTM, GMTED2010, ETOPO1 and national sources; see the app's About page)."
           # keep the newest two builds of this region
           gh release list --limit 300 --json tagName --jq '.[].tagName' | grep -E "^region-$R-[0-9]{8}$" | sort -r | tail -n +3 | \
             while read t; do gh release delete "$t" --yes --cleanup-tag; done
