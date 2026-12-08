@@ -64,6 +64,12 @@ export const native = {
   },
   async usbGpsStop() { try { this._usbL?.remove?.(); this._usbL = null; if (isNative) await RimalNative.usbGpsStop(); } catch { /* ignore */ } },
 
+  /** Android 13+: ask to show notifications (needed to see the background-location notice). */
+  async askNotifications() {
+    if (!isNative || Capacitor.getPlatform() !== 'android') return null;
+    try { return await RimalNative.askNotifications(); } catch { return null; }
+  },
+
   /** Installed app version and signing certificate (Android). */
   async appInfo() {
     if (!isNative || Capacitor.getPlatform() !== 'android') return null;

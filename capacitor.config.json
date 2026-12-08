@@ -4,7 +4,8 @@
   "webDir": "dist",
   "android": {
     "allowMixedContent": false,
-    "backgroundColor": "#14110d"
+    "backgroundColor": "#14110d",
+    "useLegacyBridge": true
   },
   "loggingBehavior": "none"
 }

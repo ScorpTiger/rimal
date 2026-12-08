@@ -12,7 +12,7 @@ import * as store from './storage.js';
 import * as tiles from './tiles.js';
 import * as packs from './packs.js';
 import * as remote from './remote.js';
-import { shootingStar, milestone, landmarkNear } from './goodies.js';
+import { shootingStar, milestone, passedMilestones, landmarkNear } from './goodies.js';
 import { GPS } from './gps.js';
 import { parseGPX, toGPX } from './gpx.js';
 import { native } from './native.js';
@@ -493,7 +493,8 @@ function onFix(f) {
     const opts = { center: [f.lon, f.lat], duration: 900, easing: (t) => t };
     if (wasFirst && map.getZoom() < 13) { opts.zoom = 15; opts.duration = 0; }
     const focus = S.trackFocus && state.nav && state.nav.kind !== 'goto';
-    if (focus) { opts.zoom = S.focusZoom || 18; opts.pitch = 0; }
+    if (focus) { if (!state.focusZoomed) { opts.zoom = S.focusZoom || 18; state.focusZoomed = true; } opts.pitch = 0; }
+    else state.focusZoomed = false;
     if ((S.headingUp || focus) && f.heading != null) { opts.bearing = f.heading; opts.padding = { top: map.getContainer().clientHeight * 0.35, bottom: 0, left: 0, right: 0 }; }
     else opts.padding = { top: 0, bottom: 0, left: 0, right: 0 };
     map.easeTo(opts);
@@ -775,6 +776,7 @@ function startGoto(target, name) {
   state.nav = { kind: 'goto', name, target, arrived: false };
   act.log('nav', `go to “${name}”`, { target });
   $('navBar').hidden = false; $('navOffWrap').hidden = true;
+  resetNavCard();
   refreshOverlays();
   const byRoad = roadRouting();
   if (state.fix) { if (!byRoad) say(`Going to ${name}. ${spokenDist(distance([state.fix.lon, state.fix.lat], target))}, ${CARD_WORDS[cardinal(bearing([state.fix.lon, state.fix.lat], target))] || ''}. Straight line, not along roads.`); navigate(state.fix); } else toast(byRoad ? 'Navigation set — the road route is worked out when GPS has a fix' : 'Navigation set — waiting for GPS');
@@ -789,6 +791,7 @@ function startRoute(coords, name, reverse, label) {
   state.nav = { kind: 'route', name: (label || (reverse ? 'TrackBack: ' : 'Follow: ')) + name, route: thin, cum: cumulative(thin), target: thin.at(-1), hint: null, arrived: false, offAlerted: false };
   act.log('nav', `follow route “${state.nav.name}”`, { points: thin.length, km: +(state.nav.cum.at(-1) / 1000).toFixed(1) });
   $('navBar').hidden = false; $('navOffWrap').hidden = false;
+  resetNavCard();
   refreshOverlays();
   navZoom();
   if (state.fix) navigate(state.fix); else map.fitBounds(bbox(thin), { padding: 60, duration: 600 });
@@ -820,7 +823,7 @@ async function planRoad(n, me, reroute = false) {
     const steps = res.steps.map((s) => { const l = locateOnRoute(s.at, route, cum, h); h = l.segment; return { ...s, along: s.type === 'arrive' ? cum.at(-1) - (res.offroadEnd || 0) : l.along, said: new Set() }; });
     Object.assign(n, { kind: 'road', route, cum, steps, time: res.time, hint: null, offSince: null, offAlerted: false, offroadEnd: res.offroadEnd });
     act.log('nav', `road route ${reroute ? 're' : ''}calculated in ${Math.round(performance.now() - t0)} ms`, { km: +(res.dist / 1000).toFixed(1), min: Math.round(res.time / 60), steps: steps.length, offroadEnd: Math.round(res.offroadEnd), nodes: res.expanded });
-    $('navOffWrap').hidden = false;
+    $('navOffWrap').hidden = false; $('navFocus').hidden = false;
     refreshOverlays();
     if (reroute) say('Route recalculated');
     else {
@@ -888,8 +891,9 @@ let goodiesAt = 0;
 function goodies(f) {
   if (Date.now() - goodiesAt < 20000 && !window.__rimalTestGoodiesNow) return;
   goodiesAt = Date.now();
+  emergencyNumbers(); // keeps the country (currency, emergency numbers) up to date
   const m = milestone(S.odometer, S.milestones);
-  if (m) { setS('milestones', [...(S.milestones || []), m]); shootingStar(`${m.toLocaleString()} km with Rimal. Keep making your mark.`); act.log('app', `milestone ${m} km`); return; }
+  if (m) { setS('milestones', [...new Set([...(S.milestones || []), ...passedMilestones(S.odometer)])]); shootingStar(`${m.toLocaleString()} km with Rimal. Keep making your mark.`); act.log('app', `milestone ${m} km`); return; }
   const l = landmarkNear(f.lon, f.lat, S.landmarksSeen);
   if (l) { setS('landmarksSeen', [...(S.landmarksSeen || []), l.name]); toast(`📍 ${l.name}: ${l.fact}`, 12000); return; }
   // Camping under the stars: parked for 10 minutes after dark, once a night.
@@ -905,10 +909,18 @@ function setTrackFocus(on) {
   setS('trackFocus', on);
   for (const id of ['navroute-case', 'navroute-arrows']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
   $('navFocus').classList.toggle('on', on);
+  state.focusZoomed = false;
   if (on) { state.follow = true; toast(`Track focus on: close-up view (zoom ${S.focusZoom || 18}), track arrows, and which way to steer`, 5000); }
   act.log('nav', `track focus ${on ? 'on' : 'off'}`);
 }
-function stopNav() { if (state.nav) act.log('nav', 'navigation stopped'); state.nav = null; $('navBar').hidden = true; hideAlert(); refreshOverlays(); }
+function resetNavCard() {
+  document.querySelector('#navOffWrap label').textContent = 'Off track'; $('navOff').textContent = '—';
+  $('navFocus').hidden = state.nav?.kind === 'goto'; // track focus is for routes and trips
+}
+function stopNav() {
+  if (state.nav) act.log('nav', 'navigation stopped');
+  if (state.nav && S.trackFocus && state.nav.kind !== 'goto') map.easeTo({ zoom: Math.min(map.getZoom(), 15), duration: 600 });
+  state.nav = null; resetNavCard(); $('navBar').hidden = true; hideAlert(); refreshOverlays(); }
 
 function navigate(f) {
   const n = state.nav;
@@ -924,9 +936,11 @@ function navigate(f) {
     const look = Math.max(60, (f.speed || 0) * 8);
     aim = off > 150 ? loc.point : pointAlong(n.route, n.cum, loc.along + look);
     const a = n.route[loc.segment], b = n.route[Math.min(loc.segment + 1, n.route.length - 1)];
-    const side = (b[0] - a[0]) * (me[1] - a[1]) - (b[1] - a[1]) * (me[0] - a[0]); // > 0: you are left of the track
+    let side = (b[0] - a[0]) * (me[1] - a[1]) - (b[1] - a[1]) * (me[0] - a[0]); // > 0: you are left of the track
+    // Driving the track the opposite way: left and right swap.
+    if (f.heading != null && a !== b && Math.abs(((f.heading - bearing(a, b) + 540) % 360) - 180) > 90) side = -side;
     const lab = document.querySelector('#navOffWrap label');
-    if (off < 4) { lab.textContent = 'Off track'; $('navOff').textContent = 'on track'; }
+    if (off < Math.max(10, f.acc || 0) || a === b) { lab.textContent = 'Track'; $('navOff').textContent = 'on track'; }
     else { lab.textContent = side > 0 ? 'Steer right' : 'Steer left'; $('navOff').textContent = side > 0 ? `${fmtDist(off, S.units)} ▶` : `◀ ${fmtDist(off, S.units)}`; }
     $('navOff').style.color = off > S.offRouteAlert ? 'var(--danger)' : '';
     if (n.kind === 'road') roadProgress(n, f, me, loc, off);
@@ -1643,6 +1657,7 @@ async function importMapFiles(files) {
 function toolsSheet() {
   const g = (title, items) => `<h3 class="grouph">${title}</h3><div class="toolgrid">${items.map(([a, i, t, cls]) => `<button data-a="${a}"${cls ? ` class="${cls}"` : ''}><i>${i}</i>${t}</button>`).join('')}</div>`;
   openSheet('Settings & tools', `
+    <div class="seg modeseg" role="tablist" aria-label="Mode"><button data-a="drive" class="${S.activity !== 'hike' ? 'on' : ''}">🚙 Driving</button><button data-a="hike" class="${S.activity === 'hike' ? 'on' : ''}">🥾 Hiking</button></div>
     ${g('On the trip', [['plan', '⇢', 'Route planner'], ['measure', '📏', 'Measure'], ['check', '✅', 'Trip checklist'], ['photo', '📷', 'Photo here'], ['readpos', '📣', 'Read my position'], ['stars', '✨', 'Stargazing']])}
     ${g('Vehicle', [['fuel', '⛽', 'Fuel range'], ['flog', '🧾', 'Fuel log'], ['svc', '🔧', 'Service checklist'], ['tilt', '⛰', 'Pitch &amp; roll'], ['batt', '🔋', 'Battery monitor'], ['convoy', '📡', 'Convoy'], ['auto', '🚘', 'Android Auto']])}
     ${g('Conditions &amp; safety', [['wx', '🌡', 'Weather'], ['sun', '☀', 'Sun &amp; time'], ['qibla', '🕋', 'Qibla'], ['sos', 'SOS', 'Emergency', 'sos']])}
@@ -1654,6 +1669,8 @@ function toolsSheet() {
     plan: () => startPlan('route'), measure: () => startPlan('measure'), tilt: tiltSheet, wx: weatherSheet, fuel: fuelSheet, sun: sunSheet,
     sos: sosSheet, settings: settingsSheet, svc: serviceSheet, manual: openManual, appupd: appUpdateSheet,
     backup: backupSheet,
+    drive: () => { if (S.activity === 'hike') setActivity('drive'); toolsSheet(); },
+    hike: () => { if (S.activity !== 'hike') setActivity('hike'); toolsSheet(); },
   });
 }
 
@@ -1704,7 +1721,12 @@ const COUNTRY_SHAPES = [
   ['Qatar', [[50.7, 24.5], [51.7, 24.5], [51.7, 26.2], [50.7, 26.2]]],
   ['United Arab Emirates', [[51.5, 24.2], [52.6, 22.9], [55.2, 22.6], [56.4, 24.0], [56.4, 26.1], [54.0, 24.5], [51.5, 24.4]]],
   ['Saudi Arabia', [[34.6, 28.1], [36.5, 29.4], [37.9, 30.5], [39.2, 32.2], [42.4, 31.1], [44.7, 29.2], [46.5, 29.1], [48.4, 28.5], [48.6, 27.6], [49.9, 26.3], [50.2, 25.8], [50.8, 24.8], [51.6, 24.3], [52.6, 22.9], [55.7, 22.0], [55.0, 20.0], [52.0, 19.0], [49.1, 18.6], [46.4, 17.2], [43.3, 17.5], [42.8, 16.4], [41.7, 17.9], [40.0, 20.2], [38.6, 22.0], [37.5, 24.3], [35.2, 28.0]]],
-  ['India', [[68.1, 23.6], [71.0, 30.0], [74.5, 34.0], [77.8, 35.5], [80.3, 30.3], [88.2, 27.9], [97.4, 28.2], [97.0, 23.0], [92.2, 21.0], [80.3, 15.0], [77.5, 8.0], [72.8, 18.9], [70.0, 21.0]]],
+  // Neighbours inside India's rough outline: no entry here, so they get the general 112.
+  ['', [[88.0, 21.6], [88.0, 24.3], [88.7, 26.4], [89.9, 26.3], [92.0, 25.1], [92.7, 21.2], [92.3, 20.6], [89.0, 21.5]]], // Bangladesh
+  ['', [[80.0, 28.9], [81.2, 30.4], [85.0, 28.3], [88.2, 27.9], [88.1, 26.4], [85.5, 26.7], [83.0, 27.3], [80.5, 28.6]]], // Nepal
+  ['', [[88.7, 27.0], [88.9, 28.0], [91.6, 28.1], [92.1, 26.8]]], // Bhutan
+  ['', [[71.0, 30.0], [74.6, 31.0], [74.6, 32.5], [74.5, 34.0]]], // Pakistan near Lahore and Sialkot
+  ['India', [[68.1, 23.6], [71.0, 30.0], [74.5, 34.0], [77.8, 35.5], [80.3, 30.3], [88.2, 27.9], [97.4, 28.2], [96.0, 27.2], [95.2, 26.0], [94.6, 24.5], [93.4, 23.0], [92.7, 22.0], [92.2, 21.0], [80.3, 15.0], [77.5, 8.0], [72.8, 18.9], [70.0, 21.0]]],
   ['United States', [[-125, 49.4], [-66.9, 49.4], [-66.9, 24.4], [-125, 24.4]]],
   ['United States', [[-180, 71.5], [-129, 71.5], [-129, 51.0], [-180, 51.0]]],
   ['United States', [[-160.5, 22.4], [-154.7, 22.4], [-154.7, 18.8], [-160.5, 18.8]]],
@@ -1712,7 +1734,7 @@ const COUNTRY_SHAPES = [
 ];
 function roughCountry(lon, lat) {
   const inside = (pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) c = !c; } return c; };
-  return COUNTRY_SHAPES.find(([, pts]) => inside(pts))?.[0] || null;
+  return COUNTRY_SHAPES.find(([, pts]) => inside(pts))?.[0] || null; // '' (a neighbour) → null
 }
 const EMERGENCY = {
   'Saudi Arabia': [['911', 'Emergency 911'], ['997', 'Red Crescent 997']],
@@ -1727,7 +1749,7 @@ function emergencyNumbers() {
   const r = f && state.index ? packs.regionAt(state.index, f.lon, f.lat) : null;
   const country = r?.country || (f ? roughCountry(f.lon, f.lat) : null);
   if (country && country !== S.lastCountry) setS('lastCountry', country);
-  return EMERGENCY[country || S.lastCountry] || [['112', 'Emergency 112']];
+  return EMERGENCY[country || (f ? '' : S.lastCountry)] || [['112', 'Emergency 112']];
 }
 function sosSheet() {
   const f = state.fix;
@@ -2342,7 +2364,7 @@ async function fuelLogSheet() {
     <label class="toggle"><span>Filled to the top (needed to measure consumption)</span><input type="checkbox" id="fFull" checked></label>
     <div class="btns"><button class="primary" data-a="add">⛽ Save fill-up</button><button class="btn" data-a="back">Fuel range</button></div>
     <h3>History</h3>
-    ${log.length ? [...log].sort((a, b) => b.t - a.t).map((x) => `<div class="row"><div class="grow"><div class="title">${new Date(x.t).toLocaleDateString()} · ${x.litres} L${x.price ? ` · ${(+x.price).toFixed(2)} ${x.cur || (x.t < 1765238400000 ? 'SAR' : cur())}` : ''}${x.full ? '' : ' · partial'}</div><div class="sub">${x.odo} km${x.note ? ' · ' + esc(x.note) : ''}${legOf(x) ? ` · ${legOf(x).l100.toFixed(1)} L/100km` : ''}</div></div><button class="btn" data-a="del" data-id="${x.id}">✕</button></div>`).join('') : '<div class="empty">No fill-ups yet. Add one each time you refuel — after two full tanks you get your real consumption.</div>'}`, {
+    ${log.length ? [...log].sort((a, b) => b.t - a.t).map((x) => `<div class="row"><div class="grow"><div class="title">${new Date(x.t).toLocaleDateString()} · ${x.litres} L${x.price ? ` · ${(+x.price).toFixed(2)} ${x.cur || 'SAR'}` : ''}${x.full ? '' : ' · partial'}</div><div class="sub">${x.odo} km${x.note ? ' · ' + esc(x.note) : ''}${legOf(x) ? ` · ${legOf(x).l100.toFixed(1)} L/100km` : ''}</div></div><button class="btn" data-a="del" data-id="${x.id}">✕</button></div>`).join('') : '<div class="empty">No fill-ups yet. Add one each time you refuel — after two full tanks you get your real consumption.</div>'}`, {
     add: async () => {
       const odo = +$('fOdo').value, litres = +$('fL').value;
       if (!odo || !litres) return toast('Enter the odometer and litres');
@@ -2897,8 +2919,10 @@ async function boot() {
   gps.start(S.demoGps);
   // Background GPS while recording, following a route or on Android Auto, so the phone can be locked.
   setInterval(async () => {
-    const car = native.isNative ? (Date.now() - carInfoAt < 15000 ? carInfo : await native.carStatus()) : null;
+    if (native.isNative && Date.now() - carInfoAt > 15000 && Date.now() - (state.bgCarAt || 0) > 15000) { state.bgCarAt = Date.now(); state.bgCar = await native.carStatus().catch(() => null); }
+    const car = native.isNative ? (Date.now() - carInfoAt < 15000 ? carInfo : state.bgCar) : null;
     const want = !!(state.rec?.active || state.nav || car?.connected);
+    if (want && !state.askedNotif && native.isNative) { state.askedNotif = true; native.askNotifications(); }
     gps.setBackground(want, state.rec?.active ? 'Recording your trip. Stop recording in Rimal to turn this off.' : car?.connected ? 'Showing your position on the car screen.' : 'Guiding you to your destination.');
   }, 4000);
   act.startHeartbeat(() => ({ snap: matcher.stats.fixes ? Math.round(matcher.stats.snapped / matcher.stats.fixes * 100) + '%' : null, bias: bias?.current()?.map(Math.round) || null, zoom: +map.getZoom().toFixed(1), follow: state.follow, rec: state.rec.active ? state.rec.points.length : 0, nav: !!state.nav, online: tiles.isOnline(), gps: $('gpsState').textContent, acc: state.fix ? Math.round(state.fix.acc) : null, fixAgeS: state.fix ? Math.round((Date.now() - state.fix.t) / 1000) : null }));

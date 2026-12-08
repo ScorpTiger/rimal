@@ -398,7 +398,7 @@ st += [P('10. Importing, exporting and backups', h1),
               '<b>Downloaded areas → Save as map file</b>: saves a downloaded area as a .pmtiles map file in Documents/Rimal. It survives an uninstall and can be copied to a USB stick and imported on the car screen (Maps → Updates &amp; files → Import) — download on the phone over good Wi-Fi, then move it to the car.',
               'The big map packs are not copied again — download them again in Maps → Map regions, or keep them on a USB stick.']) + [
        P('Sharing with friends', h2),
-       P('Friends install the same APK and map files — nothing needs to be made separately. Each device has its own trips and settings; share trips as GPX files. In <b>Settings</b> each person picks their own vehicle and colour for driving (Land Cruiser, full-size 4x4, short 4x4, pickup, overland van, buggy, quad, dirt bike, arrow or dot) and their own icon for hiking (man, woman, dog, cat, horse, arrow or dot).'),
+       P('Friends install the same APK and map files — nothing needs to be made separately. Each device has its own trips and settings; share trips as GPX files. In <b>Settings</b> each person picks their own vehicle and colour for driving (classic 4x4, full-size 4x4, short 4x4, pickup, overland van, buggy, quad, dirt bike, arrow or dot) and their own icon for hiking (man, woman, dog, cat, horse, arrow or dot).'),
        PageBreak()]
 
 # ---------------- 11 activity log
@@ -409,7 +409,7 @@ st += [P('11. Activity log and reporting problems', h1),
        'Later, open <b>Activity log</b>. Each session (each time the app was started) shows its events, errors, warnings and flagged issues. <b>View</b> shows the key events.',
        'Tap <b>Export all</b> (or the download arrow next to one session). A text file is saved to <b>Documents/Rimal</b>.',
        'Or tap <b>📤 Send…</b> to send the log straight from the share menu — Bluetooth to your phone, WhatsApp, email or Google Drive.',
-       'Send that file to Claude for analysis.']) + [
+       'Send that file to whoever looks after your copy of Rimal.']) + [
        P('User manual in the app', h2),
        P('<b>Settings &amp; tools → User manual</b> opens the latest version of this manual. It is published with every app update in the same place as the app, so it always matches your version.'),
        P('Test report', h2),
@@ -523,7 +523,7 @@ st += [P('14. Troubleshooting', h1),
        P('Need help?', h2),
        P('Flag the issue, export the activity log and a test report, and send both to whoever looks after your copy of Rimal, together with a short description and screenshots if possible.'),
        P('Credits and data', h2),
-       P('Map data © OpenStreetMap contributors, available under the Open Database License (ODbL); the map packs are made from it and are under the same licence. Imagery: EOxCloudless (cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), CC BY-NC-SA 4.0, for non-commercial use. Terrain: Mapzen / AWS Open Data terrain tiles (SRTM, GMTED, ETOPO1 and other public sources). Weather: Open-Meteo.com, CC BY 4.0. Map display: MapLibre, Protomaps. The full list, with the licence of every open-source part of the app, is in <b>Settings &amp; tools → About → Open-source licences</b>.', small),
+       P('Map data © OpenStreetMap contributors, available under the Open Database License (ODbL); the map packs are made from it and are under the same licence. Imagery: EOxCloudless (cloudless.eox.at) by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024), CC BY-NC-SA 4.0, for non-commercial use. Terrain: Mapzen / AWS Open Data terrain tiles (SRTM, GMTED, ETOPO1 and other public sources). Weather: Open-Meteo.com, CC BY 4.0. Map display: MapLibre, Protomaps. The full list, with the licence of every open-source part of the app, is in <b>Settings &amp; tools → About &amp; privacy → Open-source licences</b>.', small),
        P('There are also a few small surprises hidden in the app. Keep driving, and look closely.', small),
        P('Rimal is a navigation aid. Always carry a backup (paper map, second device, satellite messenger), tell someone your route, and drive within your and your vehicle’s limits.', small)]
 

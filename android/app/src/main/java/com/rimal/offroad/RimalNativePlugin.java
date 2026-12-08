@@ -19,6 +19,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -38,6 +40,18 @@ public class RimalNativePlugin extends Plugin {
     private File toFile(String path) {
         if (path.startsWith("file://")) path = Uri.parse(path).getPath();
         return new File(path);
+    }
+
+    /** Android 13+: ask once to show notifications, so the "Rimal is using your location" notice is visible. */
+    @PluginMethod
+    public void askNotifications(PluginCall call) {
+        boolean granted = true;
+        if (Build.VERSION.SDK_INT >= 33) {
+            String perm = "android.permission.POST_NOTIFICATIONS";
+            granted = ContextCompat.checkSelfPermission(getContext(), perm) == PackageManager.PERMISSION_GRANTED;
+            if (!granted && getActivity() != null) ActivityCompat.requestPermissions(getActivity(), new String[] { perm }, 4711);
+        }
+        JSObject r = new JSObject(); r.put("granted", granted); call.resolve(r);
     }
 
     @PluginMethod

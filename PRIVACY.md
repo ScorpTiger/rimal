@@ -17,7 +17,7 @@ None of this is sent anywhere. You can export or share it yourself (backup file,
 
 ## Location
 
-Rimal uses your device's location to show where you are, record trips you start, guide you along a route, and show the map on Android Auto. While you record a trip, follow a route or use Android Auto, Rimal keeps using location with the screen locked, and Android shows a notification while it does. Rimal does not use location for anything else.
+Rimal uses your device's location to show where you are, record trips you start, guide you along a route, and show the map on Android Auto. While you record a trip, navigate (Go To, a route or a trip) or use Android Auto, Rimal keeps using location with the screen locked, and Android shows a notification while it does. Rimal does not use location for anything else.
 
 ## When Rimal goes online
 
@@ -32,9 +32,13 @@ Rimal downloads only what it needs, from these services:
 
 These services receive your internet address, as with any download, under their own privacy policies. Rimal sends nothing else.
 
+If you enter your own imagery address in Maps → Satellite & areas, Rimal downloads map tiles from that address instead of EOX. That server is chosen by you and works under its own terms.
+
+When you tap Share or Send location by SMS, the message you send contains a map link to your position (maps.google.com). It goes only to the person you choose.
+
 ## Convoy
 
-The convoy feature shares your position with your group over your own LoRa radio (Meshtastic). It never uses the internet.
+The convoy feature shares your position with your group over your own LoRa radio (Meshtastic). Rimal itself does not send convoy positions over the internet. If you set up your Meshtastic radios to forward messages over the internet (MQTT), that is done by the radios and the Meshtastic network, under their own terms.
 
 ## Children
 

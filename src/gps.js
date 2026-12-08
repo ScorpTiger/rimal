@@ -52,15 +52,18 @@ export class GPS {
   /** Background GPS on/off (Android). While on, fixes come from a foreground service with a notification. */
   async setBackground(on, text = 'Recording your trip and keeping the map up to date.') {
     if (!BackgroundGeolocation || this.sim || this.bgWanted === on) return;
+    if (on && Date.now() - (this.bgFailedAt || 0) < 600000) return; // refused or failed: don't ask again for 10 minutes
     this.bgWanted = on;
     if (on) {
       try {
-        this.bgId = await BackgroundGeolocation.addWatcher({ backgroundTitle: 'Rimal is using your location', backgroundMessage: text, requestPermissions: true, stale: false, distanceFilter: 0 }, (p, err) => {
+        const id = await BackgroundGeolocation.addWatcher({ backgroundTitle: 'Rimal is using your location', backgroundMessage: text, requestPermissions: true, stale: false, distanceFilter: 0 }, (p, err) => {
           if (err || !p) return;
           this.bgAt = Date.now();
           this.emit({ lon: p.longitude, lat: p.latitude, alt: p.altitude, acc: p.accuracy, speed: p.speed, heading: p.bearing, t: p.time || Date.now(), source: 'bg' });
         });
-      } catch (e) { this.bgWanted = false; this.onError?.('Background GPS unavailable'); }
+        if (!this.bgWanted) BackgroundGeolocation.removeWatcher({ id }).catch(() => {}); // stopped while it was starting
+        else this.bgId = id;
+      } catch (e) { this.bgWanted = false; this.bgFailedAt = Date.now(); this.onError?.('Background GPS unavailable'); }
     } else if (this.bgId) {
       const id = this.bgId; this.bgId = null;
       BackgroundGeolocation.removeWatcher({ id }).catch(() => {});
@@ -76,7 +79,8 @@ export class GPS {
   }
 
   emit(fix) {
-    if (fix.source !== 'bg' && this.bgId && Date.now() - (this.bgAt || 0) < 5000) return;
+    // The normal watcher and the background one report the same GPS: use one. USB and demo fixes always pass.
+    if (!fix.source && !this.sim && this.bgId && Date.now() - (this.bgAt || 0) < 5000) return;
     // Fill missing speed / course from consecutive fixes (many head-unit GPS chips omit them).
     if (this.last) {
       const dt = (fix.t - this.last.t) / 1000;
