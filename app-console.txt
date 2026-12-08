@@ -1,0 +1,3 @@
+2026-12-08 06:54:49.813 App[21153:61675] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/F22FC8BB-6166-471A-868A-40317F40C6B7/data/Containers/Data/Application/8AB34A79-48F5-4030-AA5D-06CC2C0E531A/Library/Cookies/com.rimal.offroad.binarycookies
+⚡️  Loading app at capacitor://localhost...
+⚡️  WebView loaded
