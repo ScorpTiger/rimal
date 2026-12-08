@@ -2828,6 +2828,12 @@ async function boot() {
   window.addEventListener('online', () => setTimeout(() => resumeAreaDownloads('internet back'), 5000));
   setTimeout(() => { if (navigator.onLine !== false) checkAppUpdate(false).catch(() => {}); }, 20000);
   gps.start(S.demoGps);
+  // Background GPS while recording, following a route or on Android Auto, so the phone can be locked.
+  setInterval(async () => {
+    const car = native.isNative ? (Date.now() - carInfoAt < 15000 ? carInfo : await native.carStatus()) : null;
+    const want = !!(state.rec?.active || state.nav || car?.connected);
+    gps.setBackground(want, state.rec?.active ? 'Recording your trip. Stop recording in Rimal to turn this off.' : car?.connected ? 'Showing your position on the car screen.' : 'Guiding you to your destination.');
+  }, 4000);
   act.startHeartbeat(() => ({ snap: matcher.stats.fixes ? Math.round(matcher.stats.snapped / matcher.stats.fixes * 100) + '%' : null, bias: bias?.current()?.map(Math.round) || null, zoom: +map.getZoom().toFixed(1), follow: state.follow, rec: state.rec.active ? state.rec.points.length : 0, nav: !!state.nav, online: tiles.isOnline(), gps: $('gpsState').textContent, acc: state.fix ? Math.round(state.fix.acc) : null, fixAgeS: state.fix ? Math.round((Date.now() - state.fix.t) / 1000) : null }));
 
   // Status line for automated device tests (Android logcat / iOS console).
@@ -2848,3 +2854,6 @@ async function boot() {
 if (!native.isNative && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
 
 boot().then(() => { window.__rimalReady = true; }).catch((e) => { console.error(e); window.__rimalBootError?.('Startup: ' + (e?.stack || e?.message || e)); window.__rimalShowBootPanel?.('startup error'); toast('Startup error: ' + e.message, 10000); });
+
+// Automated tests and screenshots: open any screen by name.
+window.__rimalSheets = { tiltSheet, fuelSheet, gotoSheet, searchSheet, trackBackSheet, tripsSheet, backupSheet, mapsSheet, areaSheet, toolsSheet, weatherSheet, sunSheet, sosSheet, batterySheet, convoySheet, regionSheet, carSheet, qiblaSheet, aboutSheet, activitySheet, starsSheet, fuelLogSheet, checklistSheet, moreSheet, appUpdateSheet, serviceSheet, settingsSheet };

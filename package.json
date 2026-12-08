@@ -13,6 +13,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@capacitor-community/background-geolocation": "^1.3.2",
     "@capacitor-community/bluetooth-le": "^8.4.0",
     "@capacitor-community/keep-awake": "^8.0.1",
     "@capacitor/android": "^8.6.2",
