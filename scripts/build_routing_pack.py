@@ -125,8 +125,14 @@ def main():
     print(f'{int(np.count_nonzero(counts > 1)):,} shared points', flush=True)
 
     # Number the junction nodes per cell.
+    # Very wide regions (Alaska) get bigger cells so every node key still fits 32 bits; the app reads the
+    # cell size from the file.
+    global CELL
+    cell = CELL
+    while math.ceil((bbox[2] - bbox[0]) / cell) * math.ceil((bbox[3] - bbox[1]) / cell) << 19 >= 1 << 32: cell *= 2
+    CELL = cell
     nx = math.ceil((bbox[2] - bbox[0]) / CELL); ny = math.ceil((bbox[3] - bbox[1]) / CELL)
-    if (nx * ny) << 19 >= 1 << 32: raise SystemExit('area too large for 32-bit node keys')
+    if CELL != 0.25: print(f'Wide area: using {CELL}° cells', flush=True)
     def cid_of(x, y):
         cx = min(nx - 1, max(0, int((x * 1e-6 - bbox[0]) / CELL))); cy = min(ny - 1, max(0, int((y * 1e-6 - bbox[1]) / CELL)))
         return cy * nx + cx
