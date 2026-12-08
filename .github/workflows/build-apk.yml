@@ -106,4 +106,5 @@ jobs:
           git add CHANGELOG.md release-notes.md
           git diff --cached --quiet && exit 0
           git commit -m "Release notes for 4.0.${{ github.run_number }} [skip ci]"
-          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
+          for i in 1 2 3; do git pull --rebase --autostash -q origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          echo "Could not save the release notes to CHANGELOG.md"; exit 1

@@ -5,8 +5,5 @@ Write for the people using the app. For anything removed, always say why.
 Format:  - What was removed — Why: the reason
 -->
 ## New
-- Remote off switch: if a feature ever has to stop (for example for legal reasons), the Rimal owner can switch it off for everyone without waiting for them to update. Navigation, trips and maps already on your phone always keep working.
-- The update screen now shows what is new and what was removed in the new version, and why, before you install it.
-- Occasional notices from the Rimal owner are shown once inside the app.
 
 ## Removed

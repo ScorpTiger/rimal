@@ -2,6 +2,12 @@
 
 Newest first. Builds that only changed internal test or build tools are not listed.
 
+## 4.0.74 – 2026-12-08
+### New
+- Remote off switch: if a feature ever has to stop (for example for legal reasons), the Rimal owner can switch it off for everyone without waiting for them to update. Navigation, trips and maps already on your phone always keep working.
+- The update screen now shows what is new and what was removed in the new version, and why, before you install it.
+- Occasional notices from the Rimal owner are shown once inside the app.
+
 ## 4.0.73 – 2026-12-07
 ### New
 - Map builds for other countries handle western and southern coordinates, and retry failed downloads
